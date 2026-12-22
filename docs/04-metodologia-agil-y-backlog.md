@@ -36,12 +36,12 @@ Este documento es el **tablero maestro de control ágil** del proyecto **MG-Bike
 ### Sprint 0 — Cimientos PWA Mobile-First, MVC y Supabase (`EP-01`)
 **Objetivo:** Dejar lista la base técnica instalable en celular, la carcasa móvil (*Mobile App Shell*) y las migraciones iniciales en Supabase.
 
-- [ ] **HU-01: Inicialización de React + Vite + Tailwind + PWA**
+- [x] **HU-01: Inicialización de React + Vite + Tailwind + PWA**
   - *Como* usuario de Android o iPhone, *quiero* abrir la app a pantalla completa e instalarla en mi pantalla de inicio con el ícono del club.
   - **Criterios de aceptación:**
     - Proyecto Vite configurado con `vite-plugin-pwa`, `manifest.webmanifest`, `apple-touch-icon` y meta tags de iOS (`apple-mobile-web-app-capable`).
     - Layout `MobileShellLayout` bloqueado a formato smartphone (`max-w-[430px]`, `100dvh`, `safe-area-inset` superior e inferior) con barra de navegación inferior (`BottomNav`).
-- [ ] **HU-02: Despliegue del Esquema Base y Seguridad RLS en Supabase**
+- [~] **HU-02: Despliegue del Esquema Base y Seguridad RLS en Supabase** *(SQL y `seed.sql` creados; pendiente aplicarlos en tu proyecto Supabase)*
   - *Como* arquitecto del sistema, *quiero* crear todas las tablas, funciones de permisos (`has_permission`), triggers y semillas iniciales en Supabase.
   - **Criterios de aceptación:**
     - Migraciones SQL ejecutadas (`ranks`, `profiles`, `motorcycles`, `permissions`, `user_permissions`, `announcements`, `rides`, `ride_waypoints`, `ride_attendees`, `ride_formations`, `mileage_logs`, `push_subscriptions`, `audit_logs`).

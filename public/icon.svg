@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#09090b"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#f59e0b" stroke-width="14"/>
+  <path d="M256 96L388 156V262C388 344 330 404 256 428C182 404 124 344 124 262V156L256 96Z" fill="#18181b" stroke="#f59e0b" stroke-width="14" stroke-linejoin="round"/>
+  <text x="256" y="252" text-anchor="middle" fill="#f59e0b" font-family="system-ui, -apple-system, sans-serif" font-size="96" font-weight="900" letter-spacing="4">PS</text>
+  <text x="256" y="318" text-anchor="middle" fill="#e4e4e7" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="700" letter-spacing="8">MG</text>
+</svg>
