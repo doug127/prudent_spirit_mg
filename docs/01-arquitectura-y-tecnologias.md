@@ -6,7 +6,7 @@ La selección tecnológica responde a tres restricciones innegociables del proye
 
 | Capa | Tecnología Elegida | Rol en MG-Biker | Plan / Costo |
 | :--- | :--- | :--- | :--- |
-| **Frontend & PWA** | **React 18/19 + Vite** (`vite-plugin-pwa`) | SPA reactiva instalable en pantalla de inicio en Android y iPhone, caché offline y Service Worker. | Open Source ($0) |
+| **Frontend & PWA** | **React 19 + TypeScript + Vite** (`vite-plugin-pwa`, gestor **`pnpm`**) | SPA reactiva tipada instalable en pantalla de inicio en Android y iPhone, caché offline y Service Worker. | Open Source ($0) |
 | **Estilos Mobile-First** | **Tailwind CSS** + **Lucide Icons** | Diseño táctil vertical exclusivo para smartphones, modo oscuro de alto contraste para exteriores. | Open Source ($0) |
 | **BaaS y Base de Datos** | **Supabase** (PostgreSQL) | Base de datos relacional, API REST/Realtime automática, Autenticación, Storage y Seguridad RLS. | Free Tier ($0) |
 | **Lógica Serverless** | **Supabase Edge Functions** (Deno/TS) | Envío de notificaciones Web Push firmadas (VAPID) y proxy seguro hacia API de rutas OSM. | Free Tier (500k/mes - $0) |

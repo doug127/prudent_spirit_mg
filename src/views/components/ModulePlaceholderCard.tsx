@@ -1,10 +1,20 @@
+import type { LucideIcon } from 'lucide-react';
+
+interface ModulePlaceholderCardProps {
+  sprint: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  highlights?: string[];
+}
+
 export function ModulePlaceholderCard({
   sprint,
   title,
   description,
   icon: Icon,
   highlights = [],
-}) {
+}: ModulePlaceholderCardProps) {
   return (
     <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/70 p-4">
       <div className="flex items-start justify-between gap-3">

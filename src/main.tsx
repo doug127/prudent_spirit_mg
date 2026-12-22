@@ -3,7 +3,12 @@ import { createRoot } from 'react-dom/client';
 import './assets/index.css';
 import { AppRouter } from './routes/AppRouter';
 
-createRoot(document.getElementById('root')).render(
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  throw new Error('No se encontró el elemento raíz #root');
+}
+
+createRoot(rootElement).render(
   <StrictMode>
     <AppRouter />
   </StrictMode>

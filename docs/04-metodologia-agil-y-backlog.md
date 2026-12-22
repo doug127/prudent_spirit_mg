@@ -13,7 +13,7 @@ Este documento es el **tablero maestro de control ágil** del proyecto **MG-Bike
   1. **Patrón MVC respetado:** Datos y consultas Supabase en `src/models/`, lógica y validaciones en `src/controllers/`, interfaz pura en `src/views/`.
   2. **100% Mobile-First:** Probado en dimensiones de Android (`360x800`) e iPhone (`390x844` / `430x932`), controles táctiles cómodos (`>= 44px`), sin vistas de escritorio y con contenedor móvil centrado.
   3. **Seguridad RLS activa:** Ningún permiso depende únicamente de ocultar un botón; la política RLS en Supabase valida el rol (`superadmin` / `president`) o el permiso del Panel de Permisos.
-  4. **Compilación limpia:** `npm run build` de Vite + PWA pasa sin errores.
+  4. **Compilación limpia:** `pnpm run typecheck` y `pnpm run build` de TypeScript + Vite + PWA pasan sin errores.
 
 ---
 
@@ -36,7 +36,7 @@ Este documento es el **tablero maestro de control ágil** del proyecto **MG-Bike
 ### Sprint 0 — Cimientos PWA Mobile-First, MVC y Supabase (`EP-01`)
 **Objetivo:** Dejar lista la base técnica instalable en celular, la carcasa móvil (*Mobile App Shell*) y las migraciones iniciales en Supabase.
 
-- [x] **HU-01: Inicialización de React + Vite + Tailwind + PWA**
+- [x] **HU-01: Inicialización de React + TypeScript + Vite + Tailwind + PWA (pnpm)**
   - *Como* usuario de Android o iPhone, *quiero* abrir la app a pantalla completa e instalarla en mi pantalla de inicio con el ícono del club.
   - **Criterios de aceptación:**
     - Proyecto Vite configurado con `vite-plugin-pwa`, `manifest.webmanifest`, `apple-touch-icon` y meta tags de iOS (`apple-mobile-web-app-capable`).

@@ -4,9 +4,9 @@ import { ModulePlaceholderCard } from '../components/ModulePlaceholderCard';
 export function HomePage() {
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-gradient-to-br from-amber-500/20 via-zinc-900 to-zinc-900 p-4 border border-amber-500/30">
+      <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/20 via-zinc-900 to-zinc-900 p-4">
         <p className="text-xs font-semibold tracking-wider text-amber-400 uppercase">
-          Sprint 0 • Base PWA Lista
+          Sprint 0 • Base PWA TypeScript Lista
         </p>
         <h2 className="mt-1 text-lg font-extrabold text-white">
           Cartelera Oficial del Grupo

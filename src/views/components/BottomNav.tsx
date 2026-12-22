@@ -1,7 +1,14 @@
 import { NavLink } from 'react-router-dom';
-import { Bell, Map, Gauge, Shield, User } from 'lucide-react';
+import { Bell, Map, Gauge, Shield, User, type LucideIcon } from 'lucide-react';
 
-const NAV_ITEMS = [
+interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  end?: boolean;
+}
+
+const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Inicio', icon: Bell, end: true },
   { to: '/rides', label: 'Rodadas', icon: Map },
   { to: '/mileage', label: 'Km', icon: Gauge },

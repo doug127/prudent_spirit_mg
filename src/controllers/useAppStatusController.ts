@@ -1,7 +1,17 @@
 import { useMemo } from 'react';
 import { isSupabaseConfigured } from '../models/supabaseClient';
 
-export function useAppStatusController() {
+export type MobilePlatform = 'ios' | 'android' | 'mobile-web';
+
+export interface AppStatusState {
+  clubName: string;
+  isSupabaseConfigured: boolean;
+  platform: MobilePlatform;
+  isStandalone: boolean;
+  needsIosInstallForPush: boolean;
+}
+
+export function useAppStatusController(): AppStatusState {
   return useMemo(() => {
     const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
     const isIOS = /iPhone|iPad|iPod/i.test(ua);

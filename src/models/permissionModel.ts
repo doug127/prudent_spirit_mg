@@ -1,4 +1,6 @@
-export const SYSTEM_ROLES = {
+import type { PermissionCode, PermissionDefinition, Profile, SystemRole } from './types';
+
+export const SYSTEM_ROLES: Record<'SUPERADMIN' | 'PRESIDENT' | 'MEMBER', SystemRole> = {
   SUPERADMIN: 'superadmin',
   PRESIDENT: 'president',
   MEMBER: 'member',
@@ -11,9 +13,9 @@ export const PERMISSION_CODES = {
   MILEAGE_APPROVE: 'mileage.approve',
   MEMBERS_MANAGE: 'members.manage',
   PERMISSIONS_MANAGE: 'permissions.manage',
-};
+} as const satisfies Record<string, PermissionCode>;
 
-export const PERMISSION_CATALOG = [
+export const PERMISSION_CATALOG: PermissionDefinition[] = [
   {
     code: PERMISSION_CODES.ANNOUNCEMENTS_MANAGE,
     name: 'Gestionar Anuncios',
@@ -46,7 +48,11 @@ export const PERMISSION_CATALOG = [
   },
 ];
 
-export function hasEffectivePermission(profile, grantedCodes = [], permissionCode) {
+export function hasEffectivePermission(
+  profile: Pick<Profile, 'is_active' | 'system_role'> | null | undefined,
+  grantedCodes: readonly PermissionCode[] = [],
+  permissionCode: PermissionCode
+): boolean {
   if (!profile || !profile.is_active) return false;
   if (
     profile.system_role === SYSTEM_ROLES.SUPERADMIN ||
