@@ -3,6 +3,7 @@ import { Search, Shield, Users, KeyRound, Plus, UserCheck, UserX } from 'lucide-
 import { useClubController } from '../../controllers/useClubController';
 import { RankBadge } from '../components/RankBadge';
 import { PermissionsPanel } from '../components/PermissionsPanel';
+import { ErrorBanner } from '../components/ErrorBanner';
 
 type ClubTab = 'members' | 'permissions' | 'ranks';
 
@@ -85,11 +86,7 @@ export function ClubPage() {
         </button>
       </div>
 
-      {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
-          {error}
-        </div>
-      )}
+      <ErrorBanner error={error} />
 
       {activeTab === 'members' && (
         <div className="space-y-3">

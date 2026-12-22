@@ -5,6 +5,7 @@ import {
   permissionModel,
 } from '../models/permissionModel';
 import { userModel } from '../models/userModel';
+import { normalizeError, type AppError } from '../services/errorService';
 import { useAuthController } from './AuthContext';
 import type { PermissionCode, ProfileWithRank } from '../models/types';
 
@@ -15,7 +16,7 @@ export function usePermissionController() {
   const [selectedMemberId, setSelectedMemberId] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [togglingCode, setTogglingCode] = useState<PermissionCode | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
 
   const canManage = hasPermission(PERMISSION_CODES.PERMISSIONS_MANAGE);
 
@@ -46,7 +47,7 @@ export function usePermissionController() {
         return firstEditable?.id ?? memberList[0]?.id ?? '';
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error cargando panel de permisos');
+      setError(normalizeError(err, 'Permissions.loadMatrix'));
     } finally {
       setLoading(false);
     }
@@ -93,7 +94,7 @@ export function usePermissionController() {
           await refreshProfile();
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'No se pudo actualizar el permiso');
+        setError(normalizeError(err, 'Permissions.togglePermission'));
       } finally {
         setTogglingCode(null);
       }

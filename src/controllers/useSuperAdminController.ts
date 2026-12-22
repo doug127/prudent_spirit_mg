@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { auditModel } from '../models/auditModel';
 import { userModel } from '../models/userModel';
+import { normalizeError, type AppError } from '../services/errorService';
 import { useAuthController } from './AuthContext';
 import type { AuditLog, ProfileWithRank, SystemRole } from '../models/types';
 
@@ -10,7 +11,7 @@ export function useSuperAdminController() {
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingUserId, setSavingUserId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
 
   const loadData = useCallback(async () => {
     if (!isSuperAdmin) {
@@ -27,7 +28,7 @@ export function useSuperAdminController() {
       setUsers(allUsers);
       setAuditLogs(logs);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error cargando panel Superadmin');
+      setError(normalizeError(err, 'SuperAdmin.loadData'));
     } finally {
       setLoading(false);
     }
@@ -53,7 +54,7 @@ export function useSuperAdminController() {
           await refreshProfile();
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'No se pudo cambiar el rol');
+        setError(normalizeError(err, 'SuperAdmin.changeSystemRole'));
       } finally {
         setSavingUserId(null);
       }
@@ -74,7 +75,7 @@ export function useSuperAdminController() {
         });
         await loadData();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'No se pudo actualizar estado');
+        setError(normalizeError(err, 'SuperAdmin.toggleUserActive'));
       } finally {
         setSavingUserId(null);
       }
@@ -95,7 +96,7 @@ export function useSuperAdminController() {
         });
         await loadData();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error actualizando visibilidad');
+        setError(normalizeError(err, 'SuperAdmin.toggleRankingVisibility'));
       } finally {
         setSavingUserId(null);
       }

@@ -14,6 +14,7 @@ import {
 import { useAuthController } from '../../controllers/AuthContext';
 import { useProfileController } from '../../controllers/useProfileController';
 import { RankBadge } from '../components/RankBadge';
+import { ErrorBanner } from '../components/ErrorBanner';
 
 export function ProfilePage() {
   const { isSuperAdmin, signOut } = useAuthController();
@@ -157,11 +158,7 @@ export function ProfilePage() {
         </Link>
       )}
 
-      {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
-          {error}
-        </div>
-      )}
+      <ErrorBanner error={error} />
       {feedback && (
         <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs text-emerald-300">
           {feedback}

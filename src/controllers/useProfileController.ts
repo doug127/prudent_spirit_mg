@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { userModel } from '../models/userModel';
 import { compressAvatarToWebP } from '../services/imageCompressionService';
+import { normalizeError, type AppError } from '../services/errorService';
 import { useAuthController } from './AuthContext';
 import type { Motorcycle } from '../models/types';
 
@@ -9,7 +10,7 @@ export function useProfileController() {
   const [motorcycles, setMotorcycles] = useState<Motorcycle[]>([]);
   const [loadingBikes, setLoadingBikes] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadMotorcycles = useCallback(async () => {
@@ -19,7 +20,7 @@ export function useProfileController() {
       const bikes = await userModel.listUserMotorcycles(profile.id);
       setMotorcycles(bikes);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error cargando motocicletas');
+      setError(normalizeError(err, 'Profile.loadMotorcycles'));
     } finally {
       setLoadingBikes(false);
     }
@@ -44,7 +45,7 @@ export function useProfileController() {
         await refreshProfile();
         setFeedback('Perfil actualizado correctamente.');
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'No se pudo actualizar el perfil');
+        setError(normalizeError(err, 'Profile.updateProfile'));
       } finally {
         setSaving(false);
       }
@@ -70,7 +71,7 @@ export function useProfileController() {
         await refreshProfile();
         setFeedback('Foto de perfil actualizada.');
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error subiendo avatar');
+        setError(normalizeError(err, 'Profile.uploadAvatar'));
       } finally {
         setSaving(false);
       }
@@ -102,7 +103,7 @@ export function useProfileController() {
         setFeedback('Motocicleta agregada.');
         return true;
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error agregando moto');
+        setError(normalizeError(err, 'Profile.addMotorcycle'));
         return false;
       } finally {
         setSaving(false);
@@ -120,7 +121,7 @@ export function useProfileController() {
         await userModel.setPrimaryMotorcycle(profile.id, motorcycleId);
         await loadMotorcycles();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error cambiando moto principal');
+        setError(normalizeError(err, 'Profile.setPrimaryBike'));
       } finally {
         setSaving(false);
       }
@@ -136,7 +137,7 @@ export function useProfileController() {
         await userModel.deleteMotorcycle(motorcycleId);
         await loadMotorcycles();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error eliminando moto');
+        setError(normalizeError(err, 'Profile.deleteBike'));
       } finally {
         setSaving(false);
       }

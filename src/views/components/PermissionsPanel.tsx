@@ -1,6 +1,7 @@
 import { KeyRound, ShieldCheck } from 'lucide-react';
 import { usePermissionController } from '../../controllers/usePermissionController';
 import { RankBadge } from './RankBadge';
+import { ErrorBanner } from './ErrorBanner';
 
 export function PermissionsPanel() {
   const {
@@ -65,11 +66,7 @@ export function PermissionsPanel() {
         )}
       </div>
 
-      {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
-          {error}
-        </div>
-      )}
+      <ErrorBanner error={error} />
 
       {selectedMember && hasAllNative && (
         <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">

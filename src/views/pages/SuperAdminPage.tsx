@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useSuperAdminController } from '../../controllers/useSuperAdminController';
 import type { SystemRole } from '../../models/types';
+import { ErrorBanner } from '../components/ErrorBanner';
 
 type AdminTab = 'roles' | 'audit';
 
@@ -78,11 +79,7 @@ export function SuperAdminPage() {
         </button>
       </div>
 
-      {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
-          {error}
-        </div>
-      )}
+      <ErrorBanner error={error} />
 
       {loading ? (
         <p className="py-6 text-center text-xs text-zinc-400">Cargando panel técnico...</p>

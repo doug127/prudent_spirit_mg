@@ -2,6 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Lock, Mail, User, ShieldCheck, KeyRound } from 'lucide-react';
 import { useAuthController } from '../../controllers/AuthContext';
+import {
+  createValidationError,
+  normalizeError,
+  type AppError,
+} from '../../services/errorService';
+import { ErrorBanner } from '../components/ErrorBanner';
 
 type AuthMode = 'login' | 'register' | 'reset';
 
@@ -13,7 +19,7 @@ export function AuthPage() {
   const [fullName, setFullName] = useState('');
   const [bikerNickname, setBikerNickname] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
   if (!loading && isAuthenticated) {
@@ -31,7 +37,7 @@ export function AuthPage() {
         await signIn(email, password);
       } else if (mode === 'register') {
         if (!fullName.trim()) {
-          throw new Error('Ingresa tu nombre completo.');
+          throw createValidationError('Ingresa tu nombre completo.', 'Auth.register');
         }
         const res = await signUp({ email, password, fullName, bikerNickname });
         if (res.needsEmailConfirmation) {
@@ -46,7 +52,7 @@ export function AuthPage() {
         setMode('login');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ocurrió un error al autenticar.');
+      setError(normalizeError(err, `Auth.${mode}`));
     } finally {
       setSubmitting(false);
     }
@@ -180,11 +186,7 @@ export function AuthPage() {
               </label>
             )}
 
-            {error && (
-              <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
-                {error}
-              </div>
-            )}
+            <ErrorBanner error={error} />
 
             {info && (
               <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs text-emerald-300">

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { userModel } from '../models/userModel';
 import { PERMISSION_CODES } from '../models/permissionModel';
+import { normalizeError, type AppError } from '../services/errorService';
 import { useAuthController } from './AuthContext';
 import type { ProfileWithRank, Rank } from '../models/types';
 
@@ -11,7 +12,7 @@ export function useClubController() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
 
   const canManageMembers = hasPermission(PERMISSION_CODES.MEMBERS_MANAGE);
   const canManagePermissions = hasPermission(PERMISSION_CODES.PERMISSIONS_MANAGE);
@@ -27,7 +28,7 @@ export function useClubController() {
       setMembers(memberList);
       setRanks(rankList);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error cargando miembros del club');
+      setError(normalizeError(err, 'Club.loadClubData'));
     } finally {
       setLoading(false);
     }
@@ -59,7 +60,7 @@ export function useClubController() {
         });
         await loadClubData();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error actualizando rango');
+        setError(normalizeError(err, 'Club.updateMemberRank'));
       } finally {
         setSaving(false);
       }
@@ -80,7 +81,7 @@ export function useClubController() {
         });
         await loadClubData();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error cambiando estado del miembro');
+        setError(normalizeError(err, 'Club.toggleMemberActive'));
       } finally {
         setSaving(false);
       }
@@ -98,7 +99,7 @@ export function useClubController() {
         await loadClubData();
         return true;
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error creando rango');
+        setError(normalizeError(err, 'Club.createRank'));
         return false;
       } finally {
         setSaving(false);
