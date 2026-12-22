@@ -41,7 +41,7 @@ Este documento es el **tablero maestro de control ágil** del proyecto **MG-Bike
   - **Criterios de aceptación:**
     - Proyecto Vite configurado con `vite-plugin-pwa`, `manifest.webmanifest`, `apple-touch-icon` y meta tags de iOS (`apple-mobile-web-app-capable`).
     - Layout `MobileShellLayout` bloqueado a formato smartphone (`max-w-[430px]`, `100dvh`, `safe-area-inset` superior e inferior) con barra de navegación inferior (`BottomNav`).
-- [~] **HU-02: Despliegue del Esquema Base y Seguridad RLS en Supabase** *(SQL y `seed.sql` creados; pendiente aplicarlos en tu proyecto Supabase)*
+- [x] **HU-02: Despliegue del Esquema Base y Seguridad RLS en Supabase**
   - *Como* arquitecto del sistema, *quiero* crear todas las tablas, funciones de permisos (`has_permission`), triggers y semillas iniciales en Supabase.
   - **Criterios de aceptación:**
     - Migraciones SQL ejecutadas (`ranks`, `profiles`, `motorcycles`, `permissions`, `user_permissions`, `announcements`, `rides`, `ride_waypoints`, `ride_attendees`, `ride_formations`, `mileage_logs`, `push_subscriptions`, `audit_logs`).
@@ -52,23 +52,23 @@ Este documento es el **tablero maestro de control ágil** del proyecto **MG-Bike
 ### Sprint 1 — Identidad, Rangos, Panel de Permisos y Superadmin (`EP-02`)
 **Objetivo:** Controlar quién entra a la app, qué motos tiene, qué rango ostenta y qué permisos operativos posee.
 
-- [ ] **HU-03: Autenticación Móvil y Perfil del Motociclista + Sus Motos**
+- [x] **HU-03: Autenticación Móvil y Perfil del Motociclista + Sus Motos**
   - *Como* miembro del grupo, *quiero* iniciar sesión desde mi celular y gestionar mi apodo motero, foto y motocicleta(s) (marca, modelo, cilindrada).
   - **Criterios de aceptación:**
     - Pantallas móviles de Login, Registro y Recuperación de clave conectadas vía `authModel` y `useAuthController`.
     - Compresión automática de foto de perfil en el cliente (`WebP <= 150 KB`) para cuidar el 1 GB gratuito de Supabase Storage.
     - CRUD de motocicletas del usuario con cilindrada (`cc`) y moto principal.
-- [ ] **HU-04: Gestión de Miembros y Rangos de la Organización**
+- [x] **HU-04: Gestión de Miembros y Rangos de la Organización**
   - *Como* Presidente o usuario con permiso `members.manage`, *quiero* asignar rangos moteros (Capitán de Ruta, Sargento, Full Patch, Prospecto, etc.) y activar o dar de baja integrantes.
   - **Criterios de aceptación:**
     - Directorio móvil del club ordenado por jerarquía de rango, con buscador rápido por nombre o apodo.
     - Selector en hoja inferior (*Bottom Sheet*) para cambiar el rango de un miembro y CRUD de rangos del club.
-- [ ] **HU-05: Panel de Permisos Dinámico (RBAC)**
+- [x] **HU-05: Panel de Permisos Dinámico (RBAC)**
   - *Como* Presidente o Superadmin, *quiero* otorgar o quitar permisos específicos (anuncios, rutas, orden de rodada, aprobar km, gestionar miembros) a personas de confianza desde un panel táctil.
   - **Criterios de aceptación:**
     - Pantalla `PermissionsPanelPage` con interruptores por permiso para cada miembro seleccionado.
     - Los cambios surten efecto de inmediato en la sesión del usuario y quedan registrados en `audit_logs`.
-- [ ] **HU-06: Panel de Superadmin (Soporte Técnico)**
+- [x] **HU-06: Panel de Superadmin (Soporte Técnico)**
   - *Como* Superadmin, *quiero* un panel maestro para gestionar cualquier cuenta, asignar el cargo de Presidente, auditar acciones críticas y revisar el estado técnico del sistema.
   - **Criterios de aceptación:**
     - Acceso exclusivo con guardia `RequireSuperAdmin` y validación RLS `system_role = 'superadmin'`.

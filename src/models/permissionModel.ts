@@ -1,4 +1,12 @@
-import type { PermissionCode, PermissionDefinition, Profile, SystemRole } from './types';
+import { supabase } from './supabaseClient';
+import { auditModel } from './auditModel';
+import type {
+  PermissionCode,
+  PermissionDefinition,
+  Profile,
+  SystemRole,
+  UserPermissionRecord,
+} from './types';
 
 export const SYSTEM_ROLES: Record<'SUPERADMIN' | 'PRESIDENT' | 'MEMBER', SystemRole> = {
   SUPERADMIN: 'superadmin',
@@ -62,3 +70,81 @@ export function hasEffectivePermission(
   }
   return grantedCodes.includes(permissionCode);
 }
+
+function requireSupabase() {
+  if (!supabase) {
+    throw new Error('Supabase no está configurado.');
+  }
+  return supabase;
+}
+
+export const permissionModel = {
+  async getUserPermissionCodes(userId: string): Promise<PermissionCode[]> {
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('user_permissions')
+      .select('permission_code')
+      .eq('user_id', userId);
+
+    if (error) throw error;
+    return (data ?? []).map((row) => row.permission_code as PermissionCode);
+  },
+
+  async listAllUserPermissions(): Promise<UserPermissionRecord[]> {
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('user_permissions')
+      .select('id, user_id, permission_code, granted_by, granted_at');
+
+    if (error) throw error;
+    return (data ?? []) as UserPermissionRecord[];
+  },
+
+  async grantPermission(params: {
+    userId: string;
+    permissionCode: PermissionCode;
+    actorId: string;
+  }): Promise<void> {
+    const client = requireSupabase();
+    const { error } = await client.from('user_permissions').upsert(
+      {
+        user_id: params.userId,
+        permission_code: params.permissionCode,
+        granted_by: params.actorId,
+      },
+      { onConflict: 'user_id,permission_code' }
+    );
+    if (error) throw error;
+
+    await auditModel.logAction({
+      actorId: params.actorId,
+      action: 'permission.granted',
+      targetTable: 'user_permissions',
+      targetId: params.userId,
+      metadata: { permission_code: params.permissionCode },
+    });
+  },
+
+  async revokePermission(params: {
+    userId: string;
+    permissionCode: PermissionCode;
+    actorId: string;
+  }): Promise<void> {
+    const client = requireSupabase();
+    const { error } = await client
+      .from('user_permissions')
+      .delete()
+      .eq('user_id', params.userId)
+      .eq('permission_code', params.permissionCode);
+
+    if (error) throw error;
+
+    await auditModel.logAction({
+      actorId: params.actorId,
+      action: 'permission.revoked',
+      targetTable: 'user_permissions',
+      targetId: params.userId,
+      metadata: { permission_code: params.permissionCode },
+    });
+  },
+};

@@ -40,6 +40,10 @@ export interface Profile {
   updated_at: string;
 }
 
+export interface ProfileWithRank extends Profile {
+  rank: Rank | null;
+}
+
 export interface Motorcycle {
   id: string;
   user_id: string;
@@ -49,6 +53,25 @@ export interface Motorcycle {
   plate_number: string | null;
   is_primary: boolean;
   created_at: string;
+}
+
+export interface UserPermissionRecord {
+  id: string;
+  user_id: string;
+  permission_code: PermissionCode;
+  granted_by: string | null;
+  granted_at: string;
+}
+
+export interface AuditLog {
+  id: string;
+  actor_id: string | null;
+  action: string;
+  target_table: string | null;
+  target_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  actor?: Pick<Profile, 'id' | 'full_name' | 'biker_nickname'> | null;
 }
 
 export type FormationType = 'staggered_zigzag' | 'single_file';

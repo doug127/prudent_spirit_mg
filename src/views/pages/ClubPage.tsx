@@ -1,34 +1,252 @@
-import { Shield, KeyRound, Trophy } from 'lucide-react';
-import { ModulePlaceholderCard } from '../components/ModulePlaceholderCard';
+import { useState, type FormEvent } from 'react';
+import { Search, Shield, Users, KeyRound, Plus, UserCheck, UserX } from 'lucide-react';
+import { useClubController } from '../../controllers/useClubController';
+import { RankBadge } from '../components/RankBadge';
+import { PermissionsPanel } from '../components/PermissionsPanel';
+
+type ClubTab = 'members' | 'permissions' | 'ranks';
 
 export function ClubPage() {
+  const {
+    members,
+    allMembersCount,
+    ranks,
+    search,
+    setSearch,
+    loading,
+    saving,
+    error,
+    canManageMembers,
+    canManagePermissions,
+    updateMemberRank,
+    toggleMemberActive,
+    createRank,
+  } = useClubController();
+
+  const [activeTab, setActiveTab] = useState<ClubTab>('members');
+  const [newRankName, setNewRankName] = useState('');
+  const [newRankOrder, setNewRankOrder] = useState('9');
+  const [newRankColor, setNewRankColor] = useState('#f59e0b');
+
+  async function handleCreateRank(e: FormEvent) {
+    e.preventDefault();
+    const ok = await createRank({
+      name: newRankName,
+      hierarchy_order: Number(newRankOrder) || ranks.length + 1,
+      badge_color: newRankColor,
+    });
+    if (ok) {
+      setNewRankName('');
+      setNewRankOrder(String(ranks.length + 2));
+    }
+  }
+
   return (
     <div className="space-y-4">
-      <ModulePlaceholderCard
-        sprint="Sprint 1 • EP-02"
-        title="Panel de Permisos (RBAC Dinámico)"
-        icon={KeyRound}
-        description="El Presidente y el Superadmin activan o revocan permisos operativos a cualquier miembro mediante interruptores táctiles."
-        highlights={[
-          'Anuncios, Planificación de Rutas y Orden de Rodada',
-          'Autorización de Kilometraje y Gestión de Rangos',
-          'Auditoría automática de cada cambio en Supabase',
-        ]}
-      />
+      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-1">
+        <button
+          type="button"
+          onClick={() => setActiveTab('members')}
+          className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold ${
+            activeTab === 'members'
+              ? 'bg-amber-500 text-zinc-950'
+              : 'text-zinc-400 active:text-zinc-100'
+          }`}
+        >
+          <Users className="h-3.5 w-3.5" />
+          Miembros
+        </button>
 
-      <ModulePlaceholderCard
-        sprint="Sprint 1 • Jerarquía"
-        title="Rangos y Directorio Motero"
-        icon={Shield}
-        description="Organización de miembros por rango jerárquico (Presidente, Capitán de Ruta, Sargento, Full Patch, Prospecto)."
-      />
+        <button
+          type="button"
+          onClick={() => setActiveTab('ranks')}
+          className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold ${
+            activeTab === 'ranks'
+              ? 'bg-amber-500 text-zinc-950'
+              : 'text-zinc-400 active:text-zinc-100'
+          }`}
+        >
+          <Shield className="h-3.5 w-3.5" />
+          Rangos
+        </button>
 
-      <ModulePlaceholderCard
-        sprint="Sprint 5 • Ranking"
-        title="Tabla de Kilometraje del Club"
-        icon={Trophy}
-        description="Ranking oficial de kilómetros autorizados por temporada anual e histórico acumulado."
-      />
+        <button
+          type="button"
+          disabled={!canManagePermissions}
+          onClick={() => setActiveTab('permissions')}
+          className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold disabled:opacity-40 ${
+            activeTab === 'permissions'
+              ? 'bg-amber-500 text-zinc-950'
+              : 'text-zinc-400 active:text-zinc-100'
+          }`}
+        >
+          <KeyRound className="h-3.5 w-3.5" />
+          Permisos
+        </button>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+          {error}
+        </div>
+      )}
+
+      {activeTab === 'members' && (
+        <div className="space-y-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={`Buscar entre ${allMembersCount} motociclistas...`}
+              className="min-h-[46px] w-full rounded-xl border border-zinc-800 bg-zinc-900 pr-3.5 pl-10 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
+            />
+          </div>
+
+          {loading ? (
+            <p className="py-6 text-center text-xs text-zinc-400">Cargando directorio...</p>
+          ) : members.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-zinc-800 p-6 text-center text-xs text-zinc-500">
+              No se encontraron integrantes con ese filtro.
+            </p>
+          ) : (
+            <ul className="space-y-2.5">
+              {members.map((member) => (
+                <li
+                  key={member.id}
+                  className={`rounded-2xl border p-3.5 ${
+                    member.is_active
+                      ? 'border-zinc-800 bg-zinc-900/70'
+                      : 'border-rose-500/20 bg-zinc-950 opacity-70'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-extrabold text-zinc-100">
+                        {member.biker_nickname
+                          ? `"${member.biker_nickname}" — ${member.full_name}`
+                          : member.full_name}
+                      </p>
+                      <div className="mt-1">
+                        <RankBadge rank={member.rank} systemRole={member.system_role} />
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-lg bg-zinc-950 px-2 py-1 text-xs font-black text-amber-400">
+                      {Number(member.total_approved_km).toLocaleString('es-ES')} km
+                    </span>
+                  </div>
+
+                  {canManageMembers && member.system_role !== 'superadmin' && (
+                    <div className="mt-3 flex items-center gap-2 border-t border-zinc-800 pt-2.5">
+                      <select
+                        disabled={saving}
+                        value={member.rank_id ?? ''}
+                        onChange={(e) =>
+                          void updateMemberRank(member.id, e.target.value || null)
+                        }
+                        className="min-h-[40px] flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-2.5 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                      >
+                        <option value="">Sin rango</option>
+                        {ranks.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            #{r.hierarchy_order} {r.name}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void toggleMemberActive(member.id, !member.is_active)}
+                        className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl px-3 text-xs font-bold ${
+                          member.is_active
+                            ? 'bg-zinc-800 text-rose-300 active:bg-rose-500/20'
+                            : 'bg-emerald-500/20 text-emerald-300'
+                        }`}
+                      >
+                        {member.is_active ? (
+                          <>
+                            <UserX className="h-3.5 w-3.5" /> Baja
+                          </>
+                        ) : (
+                          <>
+                            <UserCheck className="h-3.5 w-3.5" /> Activar
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'ranks' && (
+        <div className="space-y-3">
+          {canManageMembers && (
+            <form
+              onSubmit={handleCreateRank}
+              className="space-y-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4"
+            >
+              <p className="text-xs font-bold text-zinc-200">Agregar nuevo rango</p>
+              <input
+                type="text"
+                required
+                placeholder="Nombre del rango (ej. Tesorero)"
+                value={newRankName}
+                onChange={(e) => setNewRankName(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  max={99}
+                  value={newRankOrder}
+                  onChange={(e) => setNewRankOrder(e.target.value)}
+                  className="min-h-[44px] w-24 rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                  placeholder="Orden"
+                />
+                <input
+                  type="color"
+                  value={newRankColor}
+                  onChange={(e) => setNewRankColor(e.target.value)}
+                  className="h-[44px] w-14 cursor-pointer rounded-xl border border-zinc-800 bg-zinc-950 p-1"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-xl bg-amber-500 text-xs font-extrabold text-zinc-950 disabled:opacity-60"
+                >
+                  <Plus className="h-4 w-4" /> Crear Rango
+                </button>
+              </div>
+            </form>
+          )}
+
+          <ul className="space-y-2">
+            {ranks.map((rank) => (
+              <li
+                key={rank.id}
+                className="flex items-center justify-between rounded-2xl border border-zinc-800 bg-zinc-900/70 px-4 py-3"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-xs font-black text-zinc-400">
+                    #{rank.hierarchy_order}
+                  </span>
+                  <RankBadge rank={rank} />
+                </div>
+                <span className="text-[11px] text-zinc-500">{rank.code}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {activeTab === 'permissions' && canManagePermissions && <PermissionsPanel />}
     </div>
   );
 }
