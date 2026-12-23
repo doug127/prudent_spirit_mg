@@ -10,15 +10,27 @@ import {
   Gauge,
   Bike,
   Save,
+  Fingerprint,
 } from 'lucide-react';
 import { useAuthController } from '../../controllers/AuthContext';
 import { useProfileController } from '../../controllers/useProfileController';
+import { normalizeError, type AppError } from '../../services/errorService';
 import { RankBadge } from '../components/RankBadge';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { INPUT_LIMITS } from '../../services/validationService';
 
 export function ProfilePage() {
-  const { isSuperAdmin, signOut } = useAuthController();
+  const {
+    isSuperAdmin,
+    biometricAvailable,
+    biometricMeta,
+    enableBiometric,
+    disableBiometric,
+    signOut,
+  } = useAuthController();
+  const [biometricBusy, setBiometricBusy] = useState(false);
+  const [biometricError, setBiometricError] = useState<AppError | null>(null);
+  const [biometricInfo, setBiometricInfo] = useState<string | null>(null);
   const {
     profile,
     motorcycles,
@@ -88,6 +100,30 @@ export function ProfilePage() {
   const initials = (profile?.biker_nickname || profile?.full_name || 'MG')
     .slice(0, 2)
     .toUpperCase();
+
+  const isBiometricActiveForMe =
+    Boolean(biometricMeta) && biometricMeta?.userId === profile?.id;
+
+  async function handleToggleBiometric() {
+    setBiometricError(null);
+    setBiometricInfo(null);
+    setBiometricBusy(true);
+    try {
+      if (isBiometricActiveForMe) {
+        await disableBiometric();
+        setBiometricInfo('Acceso biométrico desactivado en este dispositivo.');
+      } else {
+        await enableBiometric();
+        setBiometricInfo(
+          '¡Biometría activada! La próxima vez podrás entrar con tu huella o Face ID.'
+        );
+      }
+    } catch (err) {
+      setBiometricError(normalizeError(err, 'Profile.biometric'));
+    } finally {
+      setBiometricBusy(false);
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -355,6 +391,57 @@ export function ProfilePage() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Fingerprint className="h-4 w-4 text-amber-400" />
+            <h3 className="text-sm font-bold text-zinc-100">
+              Acceso Biométrico (Huella / Face ID)
+            </h3>
+          </div>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              isBiometricActiveForMe
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : 'bg-zinc-800 text-zinc-400'
+            }`}
+          >
+            {isBiometricActiveForMe ? 'Activo' : 'Inactivo'}
+          </span>
+        </div>
+
+        <p className="text-xs leading-relaxed text-zinc-400">
+          {biometricAvailable
+            ? 'Vincula la huella o Face ID de este teléfono para iniciar sesión con un toque sin escribir tu contraseña.'
+            : 'Disponible en Android e iPhone con bloqueo biométrico activo sobre HTTPS (o localhost).'}
+        </p>
+
+        <ErrorBanner error={biometricError} />
+        {biometricInfo && (
+          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs text-emerald-300">
+            {biometricInfo}
+          </div>
+        )}
+
+        <button
+          type="button"
+          disabled={!biometricAvailable || biometricBusy}
+          onClick={() => void handleToggleBiometric()}
+          className={`flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl text-xs font-extrabold disabled:opacity-50 ${
+            isBiometricActiveForMe
+              ? 'border border-zinc-700 bg-zinc-950 text-rose-300'
+              : 'bg-amber-500/15 border border-amber-500/40 text-amber-300'
+          }`}
+        >
+          <Fingerprint className="h-4 w-4" />
+          {biometricBusy
+            ? 'Verificando...'
+            : isBiometricActiveForMe
+              ? 'Desactivar Biometría en este Dispositivo'
+              : 'Activar Huella / Face ID en este Dispositivo'}
+        </button>
       </section>
 
       <button

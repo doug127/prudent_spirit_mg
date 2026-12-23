@@ -1,5 +1,6 @@
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { supabase } from './supabaseClient';
+import { AppError } from '../services/errorService';
 
 function requireSupabase() {
   if (!supabase) {
@@ -24,14 +25,92 @@ export const authModel = {
     return data.subscription;
   },
 
-  async signInWithPassword(email: string, password: string) {
+  async resolveEmailFromIdentifier(identifier: string): Promise<string | null> {
+    const clean = identifier.trim();
+    if (!clean) return null;
+    if (clean.includes('@')) return clean.toLowerCase();
+
     const client = requireSupabase();
+    const { data, error } = await client.rpc('resolve_login_email', {
+      p_identifier: clean,
+    });
+    if (error) throw error;
+    return typeof data === 'string' && data.length > 0 ? data : null;
+  },
+
+  async signInWithIdentifier(identifier: string, password: string) {
+    const client = requireSupabase();
+    const resolvedEmail = await this.resolveEmailFromIdentifier(identifier);
+
+    if (!resolvedEmail) {
+      throw new AppError({
+        code: 'AUTH_INVALID_CREDENTIALS',
+        message: 'Correo, apodo o contraseña incorrectos.',
+        hint: 'Verifica tu correo o apodo de carretera exacto y tu contraseña.',
+        context: 'Auth.login',
+        status: 400,
+        rawMessage: 'Invalid login credentials (nickname not found)',
+      });
+    }
+
     const { data, error } = await client.auth.signInWithPassword({
-      email: email.trim().toLowerCase(),
+      email: resolvedEmail,
       password,
     });
     if (error) throw error;
     return data;
+  },
+
+  async signInWithRefreshToken(refreshToken: string) {
+    const client = requireSupabase();
+    const { data, error } = await client.auth.refreshSession({
+      refresh_token: refreshToken,
+    });
+    if (error || !data.session) {
+      throw new AppError({
+        code: 'BIOMETRIC_SESSION_EXPIRED',
+        message: 'La sesión biométrica expiró.',
+        hint: 'Inicia sesión una vez con tu correo o apodo y contraseña para reactivar la huella/Face ID.',
+        context: 'Auth.biometricLogin',
+        status: 401,
+        rawMessage: error?.message || 'Refresh session failed',
+      });
+    }
+    return data;
+  },
+
+  async registerBiometricCredential(params: {
+    userId: string;
+    credentialId: string;
+    deviceLabel: string;
+  }) {
+    const client = requireSupabase();
+    const { error } = await client.from('biometric_credentials').upsert(
+      {
+        user_id: params.userId,
+        credential_id: params.credentialId,
+        device_label: params.deviceLabel,
+        last_used_at: new Date().toISOString(),
+      },
+      { onConflict: 'credential_id' }
+    );
+    if (error) throw error;
+  },
+
+  async touchBiometricCredential(credentialId: string) {
+    if (!supabase) return;
+    await supabase
+      .from('biometric_credentials')
+      .update({ last_used_at: new Date().toISOString() })
+      .eq('credential_id', credentialId);
+  },
+
+  async removeBiometricCredential(credentialId: string) {
+    if (!supabase) return;
+    await supabase
+      .from('biometric_credentials')
+      .delete()
+      .eq('credential_id', credentialId);
   },
 
   async signUp(params: {
@@ -74,9 +153,9 @@ export const authModel = {
     if (error) throw error;
   },
 
-  async signOut() {
+  async signOut(scope: 'global' | 'local' = 'local') {
     const client = requireSupabase();
-    const { error } = await client.auth.signOut();
+    const { error } = await client.auth.signOut({ scope });
     if (error) throw error;
   },
 };

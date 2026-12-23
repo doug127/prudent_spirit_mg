@@ -1,6 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { Lock, Mail, User, ShieldCheck, KeyRound, Eye, EyeOff } from 'lucide-react';
+import {
+  Lock,
+  Mail,
+  User,
+  ShieldCheck,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Fingerprint,
+} from 'lucide-react';
 import { useAuthController } from '../../controllers/AuthContext';
 import { normalizeError, type AppError } from '../../services/errorService';
 import {
@@ -18,17 +27,21 @@ export function AuthPage() {
     isAuthenticated,
     isPasswordRecovery,
     loading,
+    biometricAvailable,
+    biometricMeta,
     signIn,
+    signInWithBiometric,
     signUp,
     resetPassword,
   } = useAuthController();
   const [mode, setMode] = useState<AuthMode>('login');
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState('');
   const [bikerNickname, setBikerNickname] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [biometricBusy, setBiometricBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
   const [info, setInfo] = useState<string | null>(() =>
     searchParams.get('reset') === 'success'
@@ -52,12 +65,12 @@ export function AuthPage() {
 
     try {
       if (mode === 'login') {
-        await signIn(email, password);
+        await signIn(identifier, password);
       } else if (mode === 'register') {
         const validFullName = validateFullName(fullName, 'Auth.register');
         const validNickname = validateBikerNickname(bikerNickname, 'Auth.register');
         const res = await signUp({
-          email,
+          email: identifier,
           password,
           fullName: validFullName,
           bikerNickname: validNickname ?? undefined,
@@ -69,7 +82,7 @@ export function AuthPage() {
           setMode('login');
         }
       } else {
-        await resetPassword(email);
+        await resetPassword(identifier);
         setInfo('Te enviamos un enlace a tu correo para restablecer tu contraseña.');
         setMode('login');
       }
@@ -77,6 +90,19 @@ export function AuthPage() {
       setError(normalizeError(err, `Auth.${mode}`));
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleBiometricLogin() {
+    setError(null);
+    setInfo(null);
+    setBiometricBusy(true);
+    try {
+      await signInWithBiometric();
+    } catch (err) {
+      setError(normalizeError(err, 'Auth.biometricLogin'));
+    } finally {
+      setBiometricBusy(false);
     }
   }
 
@@ -181,17 +207,21 @@ export function AuthPage() {
 
             <label className="block">
               <span className="mb-1.5 block text-xs font-semibold text-zinc-300">
-                Correo electrónico
+                {mode === 'login'
+                  ? 'Correo electrónico o Apodo de carretera'
+                  : 'Correo electrónico'}
               </span>
               <div className="relative">
                 <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                 <input
-                  type="email"
+                  type={mode === 'login' ? 'text' : 'email'}
                   required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="motero@correo.com"
+                  autoComplete={mode === 'login' ? 'username' : 'email'}
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder={
+                    mode === 'login' ? 'motero@correo.com o Lobo' : 'motero@correo.com'
+                  }
                   className="min-h-[48px] w-full rounded-xl border border-zinc-800 bg-zinc-900 pr-3.5 pl-10 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
                 />
               </div>
@@ -236,7 +266,7 @@ export function AuthPage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || biometricBusy}
               className="mt-2 flex min-h-[50px] w-full items-center justify-center rounded-xl bg-amber-500 text-sm font-extrabold text-zinc-950 transition active:scale-[0.99] disabled:opacity-60"
             >
               {submitting
@@ -247,6 +277,20 @@ export function AuthPage() {
                     ? 'Crear mi Cuenta'
                     : 'Enviar enlace de recuperación'}
             </button>
+
+            {mode === 'login' && biometricAvailable && biometricMeta && (
+              <button
+                type="button"
+                disabled={submitting || biometricBusy}
+                onClick={() => void handleBiometricLogin()}
+                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-sm font-bold text-amber-300 transition active:bg-amber-500/20 disabled:opacity-60"
+              >
+                <Fingerprint className="h-5 w-5" />
+                {biometricBusy
+                  ? 'Verificando biometría...'
+                  : `Entrar con Biometría (${biometricMeta.displayName})`}
+              </button>
+            )}
           </form>
 
           <div className="mt-4 text-center">

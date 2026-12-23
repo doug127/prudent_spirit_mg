@@ -6,7 +6,11 @@ export type AppErrorCode =
   | 'AUTH_USER_ALREADY_EXISTS'
   | 'AUTH_WEAK_PASSWORD'
   | 'AUTH_RATE_LIMIT'
+  | 'AUTH_EMAIL_SEND_ERROR'
   | 'AUTH_SESSION_EXPIRED'
+  | 'BIOMETRIC_UNAVAILABLE'
+  | 'BIOMETRIC_CANCELLED'
+  | 'BIOMETRIC_SESSION_EXPIRED'
   | 'PERMISSION_DENIED_RLS'
   | 'DB_UNIQUE_CONFLICT'
   | 'DB_FOREIGN_KEY_ERROR'
@@ -150,6 +154,20 @@ export function normalizeError(err: unknown, context?: string): AppError {
       hint: 'Espera unos minutos antes de volver a intentarlo.',
       context,
       status: 429,
+      providerCode,
+      rawMessage,
+    });
+  } else if (
+    lower.includes('error sending recovery email') ||
+    lower.includes('error sending confirmation email') ||
+    lower.includes('error sending magic link')
+  ) {
+    normalized = new AppError({
+      code: 'AUTH_EMAIL_SEND_ERROR',
+      message: 'No se pudo enviar el correo desde el servidor SMTP.',
+      hint: 'Revisa en Supabase → Authentication → SMTP Settings el puerto (587 para Gmail), el usuario completo y la contraseña de aplicación sin espacios.',
+      context,
+      status: status ?? 500,
       providerCode,
       rawMessage,
     });

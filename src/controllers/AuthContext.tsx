@@ -16,6 +16,15 @@ import {
   SYSTEM_ROLES,
 } from '../models/permissionModel';
 import { isSupabaseConfigured } from '../models/supabaseClient';
+import {
+  clearStoredBiometric,
+  enrollBiometricOnDevice,
+  getStoredBiometricMeta,
+  isBiometricSupported,
+  syncBiometricRefreshToken,
+  verifyBiometricOnDevice,
+  type BiometricBindingMeta,
+} from '../services/biometricService';
 import type { PermissionCode, ProfileWithRank } from '../models/types';
 
 interface AuthContextValue {
@@ -27,9 +36,14 @@ interface AuthContextValue {
   isPasswordRecovery: boolean;
   isSuperAdmin: boolean;
   isPresident: boolean;
+  biometricAvailable: boolean;
+  biometricMeta: BiometricBindingMeta | null;
   hasPermission: (code: PermissionCode) => boolean;
   refreshProfile: () => Promise<void>;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (identifier: string, password: string) => Promise<void>;
+  signInWithBiometric: () => Promise<void>;
+  enableBiometric: () => Promise<void>;
+  disableBiometric: () => Promise<void>;
   signUp: (params: {
     email: string;
     password: string;
@@ -47,6 +61,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<ProfileWithRank | null>(null);
   const [grantedPermissions, setGrantedPermissions] = useState<PermissionCode[]>([]);
+  const [biometricAvailable, setBiometricAvailable] = useState<boolean>(false);
+  const [biometricMeta, setBiometricMeta] = useState<BiometricBindingMeta | null>(() =>
+    getStoredBiometricMeta()
+  );
   const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return (
@@ -63,6 +81,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    if (activeSession.refresh_token) {
+      syncBiometricRefreshToken(activeSession.user.id, activeSession.refresh_token);
+    }
+
     try {
       const [loadedProfile, perms] = await Promise.all([
         userModel.getProfileWithRank(activeSession.user.id),
@@ -77,6 +99,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+
+    void isBiometricSupported().then((supported) => {
+      if (mounted) setBiometricAvailable(supported);
+    });
 
     async function bootstrap() {
       try {
@@ -116,8 +142,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await loadUserContext(session);
   }, [loadUserContext, session]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    await authModel.signInWithPassword(email, password);
+  const signIn = useCallback(async (identifier: string, password: string) => {
+    await authModel.signInWithIdentifier(identifier, password);
+  }, []);
+
+  const signInWithBiometric = useCallback(async () => {
+    const { credentialId, refreshToken } = await verifyBiometricOnDevice();
+    try {
+      const { session: refreshed } = await authModel.signInWithRefreshToken(refreshToken);
+      if (refreshed?.user && refreshed.refresh_token) {
+        syncBiometricRefreshToken(refreshed.user.id, refreshed.refresh_token);
+      }
+      await authModel.touchBiometricCredential(credentialId);
+    } catch (err) {
+      clearStoredBiometric();
+      setBiometricMeta(null);
+      throw err;
+    }
+  }, []);
+
+  const enableBiometric = useCallback(async () => {
+    if (!session?.user || !session.refresh_token) {
+      throw new Error('Debes tener una sesión activa para activar biometría.');
+    }
+    const meta = await enrollBiometricOnDevice({
+      userId: session.user.id,
+      email: profile?.email || session.user.email || '',
+      displayName: profile?.biker_nickname || profile?.full_name || 'Motociclista',
+      refreshToken: session.refresh_token,
+    });
+    await authModel.registerBiometricCredential({
+      userId: session.user.id,
+      credentialId: meta.credentialId,
+      deviceLabel: meta.deviceLabel,
+    });
+    setBiometricMeta(meta);
+  }, [session, profile]);
+
+  const disableBiometric = useCallback(async () => {
+    const removedId = clearStoredBiometric();
+    setBiometricMeta(null);
+    if (removedId) {
+      await authModel.removeBiometricCredential(removedId);
+    }
   }, []);
 
   const signUp = useCallback(
@@ -143,7 +210,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    await authModel.signOut();
+    const hasLocalBio = Boolean(getStoredBiometricMeta());
+    await authModel.signOut(hasLocalBio ? 'local' : 'global');
     setIsPasswordRecovery(false);
     setProfile(null);
     setGrantedPermissions([]);
@@ -164,10 +232,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isPasswordRecovery,
       isSuperAdmin,
       isPresident,
+      biometricAvailable,
+      biometricMeta,
       hasPermission: (code: PermissionCode) =>
         hasEffectivePermission(profile, grantedPermissions, code),
       refreshProfile,
       signIn,
+      signInWithBiometric,
+      enableBiometric,
+      disableBiometric,
       signUp,
       resetPassword,
       updatePassword,
@@ -179,8 +252,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     grantedPermissions,
     loading,
     isPasswordRecovery,
+    biometricAvailable,
+    biometricMeta,
     refreshProfile,
     signIn,
+    signInWithBiometric,
+    enableBiometric,
+    disableBiometric,
     signUp,
     resetPassword,
     updatePassword,
