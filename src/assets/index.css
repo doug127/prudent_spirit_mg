@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 @layer base {
   :root {
@@ -29,4 +30,16 @@
 
 .pb-safe {
   padding-bottom: max(0.5rem, var(--safe-bottom));
+}
+
+/* Mantener capas de Leaflet debajo del header móvil (z-30) y BottomNav (z-40) */
+.leaflet-container {
+  z-index: 10 !important;
+  background-color: #18181b;
+  font-family: inherit;
+}
+
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 15 !important;
 }

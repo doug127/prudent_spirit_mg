@@ -11,6 +11,9 @@ export const INPUT_LIMITS = {
   ANNOUNCEMENT_TITLE_MAX: 100,
   ANNOUNCEMENT_BODY_MAX: 1500,
   ANNOUNCEMENT_LOCATION_MAX: 120,
+  RIDE_TITLE_MAX: 80,
+  RIDE_DESCRIPTION_MAX: 800,
+  WAYPOINT_NAME_MAX: 90,
 } as const;
 
 const FULL_NAME_REGEX = /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü]+(?: [A-Za-zÁÉÍÓÚáéíóúÑñÜü]+)*$/;
@@ -226,5 +229,60 @@ export function validateAnnouncementFields(
     title,
     body,
     location_name: locationRaw || null,
+  };
+}
+
+export function validateRideFields(
+  params: {
+    title: string;
+    description?: string;
+    meetupAt: string;
+    departureAt: string;
+  },
+  context = 'Validation.ride'
+) {
+  const title = collapseSpaces(params.title);
+  const description = params.description?.trim() || null;
+
+  if (title.length < 3 || title.length > INPUT_LIMITS.RIDE_TITLE_MAX) {
+    throw createValidationError(
+      `El nombre de la rodada debe tener entre 3 y ${INPUT_LIMITS.RIDE_TITLE_MAX} caracteres.`,
+      context
+    );
+  }
+
+  if (description && description.length > INPUT_LIMITS.RIDE_DESCRIPTION_MAX) {
+    throw createValidationError(
+      `Las indicaciones no pueden superar los ${INPUT_LIMITS.RIDE_DESCRIPTION_MAX} caracteres.`,
+      context
+    );
+  }
+
+  if (!params.meetupAt || !params.departureAt) {
+    throw createValidationError(
+      'Debes indicar la hora de encuentro y la hora de salida (KSU).',
+      context
+    );
+  }
+
+  const meetupMs = new Date(params.meetupAt).getTime();
+  const departureMs = new Date(params.departureAt).getTime();
+
+  if (Number.isNaN(meetupMs) || Number.isNaN(departureMs)) {
+    throw createValidationError('Las fechas de encuentro o salida no son válidas.', context);
+  }
+
+  if (departureMs < meetupMs) {
+    throw createValidationError(
+      'La hora de salida (KSU) debe ser igual o posterior a la hora de concentración.',
+      context
+    );
+  }
+
+  return {
+    title,
+    description,
+    meetupAtIso: new Date(params.meetupAt).toISOString(),
+    departureAtIso: new Date(params.departureAt).toISOString(),
   };
 }

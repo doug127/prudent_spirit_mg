@@ -94,12 +94,12 @@ Este documento es el **tablero maestro de control ágil** del proyecto **MG-Bike
 ### Sprint 3 — Planificación de Rutas con OpenStreetMap y RSVP (`EP-04`)
 **Objetivo:** Planificar rodadas oficiales trazando la ruta real en OpenStreetMap y recolectar asistencia.
 
-- [ ] **HU-09: Planificador Móvil de Rutas con OpenStreetMap**
+- [x] **HU-09: Planificador Móvil de Rutas con OpenStreetMap**
   - *Como* Presidente o usuario con permiso `rides.plan`, *quiero* crear una rodada seleccionando punto de encuentro, paradas intermedias y destino para que el sistema trace la carretera y calcule los kilómetros automáticamente.
   - **Criterios de aceptación:**
     - Integración de mapa táctil Leaflet + buscador de lugares OSM + Edge Function `calculate-osm-route` (OpenRouteService/OSRM).
     - Guarda polilínea, distancia estimada en km, tiempo, hora de encuentro y hora de salida (KSU).
-- [ ] **HU-10: Detalle de Rodada y Confirmación de Asistencia (RSVP)**
+- [x] **HU-10: Detalle de Rodada y Confirmación de Asistencia (RSVP)**
   - *Como* miembro, *quiero* explorar el mapa de la próxima rodada desde mi celular y confirmar si asistiré, con qué moto iré y si llevo acompañante.
   - **Criterios de aceptación:**
     - Vista móvil con mapa interactivo, paradas detalladas y botones táctiles *Asistiré / Tal vez / No asistiré*.

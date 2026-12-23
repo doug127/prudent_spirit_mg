@@ -88,6 +88,62 @@ export type MileageStatus = 'pending' | 'approved' | 'rejected';
 export type AnnouncementCategory = 'meeting' | 'trip' | 'official' | 'urgent';
 export type RideStatus = 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
 export type RsvpStatus = 'going' | 'maybe' | 'not_going';
+export type WaypointStopType = 'fuel' | 'regroup' | 'food' | 'checkpoint';
+
+export interface RideWaypoint {
+  id: string;
+  ride_id: string;
+  step_order: number;
+  name: string;
+  stop_type: WaypointStopType;
+  lat: number;
+  lng: number;
+}
+
+export interface RideAttendee {
+  id: string;
+  ride_id: string;
+  user_id: string;
+  motorcycle_id: string | null;
+  rsvp_status: RsvpStatus;
+  has_pillion: boolean;
+  updated_at: string;
+  user?: Pick<
+    ProfileWithRank,
+    'id' | 'full_name' | 'biker_nickname' | 'avatar_url' | 'system_role' | 'rank'
+  > | null;
+  motorcycle?: Pick<
+    Motorcycle,
+    'id' | 'brand' | 'model' | 'displacement_cc' | 'plate_number'
+  > | null;
+}
+
+export interface RideItem {
+  id: string;
+  title: string;
+  description: string | null;
+  meetup_at: string;
+  departure_at: string;
+  origin_name: string;
+  origin_lat: number;
+  origin_lng: number;
+  destination_name: string;
+  destination_lat: number;
+  destination_lng: number;
+  estimated_distance_km: number;
+  estimated_duration_min: number | null;
+  is_round_trip: boolean;
+  route_polyline: string | null;
+  formation_type: FormationType;
+  formation_published: boolean;
+  status: RideStatus;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  creator?: Pick<Profile, 'id' | 'full_name' | 'biker_nickname'> | null;
+  waypoints: RideWaypoint[];
+  attendees: RideAttendee[];
+}
 
 export interface AnnouncementAck {
   announcement_id: string;
