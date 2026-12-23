@@ -18,6 +18,7 @@ import {
   MapPin,
   Plus,
   X,
+  ListOrdered,
 } from 'lucide-react';
 import type {
   Motorcycle,
@@ -44,6 +45,7 @@ interface RideCardProps {
   currentUserId: string | null;
   myMotorcycles: Motorcycle[];
   canPlanRides: boolean;
+  canManageFormation: boolean;
   rsvpBusy: boolean;
   updatingItinerary: boolean;
   onRsvp: (params: {
@@ -114,6 +116,7 @@ export function RideCard({
   currentUserId,
   myMotorcycles,
   canPlanRides,
+  canManageFormation,
   rsvpBusy,
   updatingItinerary,
   onRsvp,
@@ -662,6 +665,28 @@ export function RideCard({
           </div>
         </div>
       )}
+
+      <Link
+        to={`/rides/${ride.id}/formation`}
+        className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-extrabold transition ${
+          ride.formation_published
+            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 active:bg-emerald-500/25'
+            : canManageFormation
+              ? 'border-amber-500/40 bg-amber-500/15 text-amber-300 active:bg-amber-500/25'
+              : 'border-zinc-800 bg-zinc-950 text-zinc-400'
+        }`}
+      >
+        <ListOrdered className="h-4 w-4 shrink-0" />
+        <span>
+          {ride.formation_published
+            ? canManageFormation
+              ? 'Ver / Editar Orden Oficial de Rodada'
+              : 'Ver Mi Posición en la Formación'
+            : canManageFormation
+              ? 'Organizar Orden de Rodada (Formación)'
+              : 'Orden de Rodada (En preparación)'}
+        </span>
+      </Link>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <button

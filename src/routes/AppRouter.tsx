@@ -4,6 +4,7 @@ import { AuthPage } from '../views/pages/AuthPage';
 import { ResetPasswordPage } from '../views/pages/ResetPasswordPage';
 import { HomePage } from '../views/pages/HomePage';
 import { RidesPage } from '../views/pages/RidesPage';
+import { RideFormationPage } from '../views/pages/RideFormationPage';
 import { MileagePage } from '../views/pages/MileagePage';
 import { ClubPage } from '../views/pages/ClubPage';
 import { ProfilePage } from '../views/pages/ProfilePage';
@@ -22,6 +23,7 @@ export function AppRouter() {
           <Route element={<MobileShellLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/rides" element={<RidesPage />} />
+            <Route path="/rides/:rideId/formation" element={<RideFormationPage />} />
             <Route path="/mileage" element={<MileagePage />} />
             <Route path="/club" element={<ClubPage />} />
             <Route path="/profile" element={<ProfilePage />} />

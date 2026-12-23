@@ -40,6 +40,7 @@ export function RidesPage() {
     error,
     setError,
     canPlanRides,
+    canManageFormation,
     computeDraftRoute,
     publishRide,
     addPointToExistingRide,
@@ -668,6 +669,7 @@ export function RidesPage() {
               currentUserId={currentUserId}
               myMotorcycles={myMotorcycles}
               canPlanRides={canPlanRides}
+              canManageFormation={canManageFormation}
               rsvpBusy={rsvpBusyRideId === ride.id}
               updatingItinerary={updatingItineraryRideId === ride.id}
               onRsvp={(payload) => void submitRsvp(payload)}

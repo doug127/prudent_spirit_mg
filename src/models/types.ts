@@ -155,6 +155,28 @@ export interface RideItem {
   creator?: Pick<Profile, 'id' | 'full_name' | 'biker_nickname'> | null;
   waypoints: RideWaypoint[];
   attendees: RideAttendee[];
+  formations?: { count: number }[];
+}
+
+export interface RideFormationSlot {
+  id: string;
+  ride_id: string;
+  user_id: string;
+  motorcycle_id: string | null;
+  position_number: number;
+  lane_side: LaneSide;
+  tactical_role: TacticalRole;
+  notes: string | null;
+  updated_by: string | null;
+  updated_at: string;
+  user?: Pick<
+    ProfileWithRank,
+    'id' | 'full_name' | 'biker_nickname' | 'avatar_url' | 'system_role' | 'rank'
+  > | null;
+  motorcycle?: Pick<
+    Motorcycle,
+    'id' | 'brand' | 'model' | 'displacement_cc' | 'plate_number'
+  > | null;
 }
 
 export interface AnnouncementAck {

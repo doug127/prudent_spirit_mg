@@ -110,13 +110,13 @@ Este documento es el **tablero maestro de control ágil** del proyecto **MG-Bike
 ### Sprint 4 — Panel de Orden de Rodada / Formación (`EP-05`)
 **Objetivo:** Organizar y comunicar con claridad meridiana la posición exacta de cada moto antes de salir a carretera.
 
-- [ ] **HU-11: Panel Organizador de Orden de Rodada**
+- [x] **HU-11: Panel Organizador de Orden de Rodada**
   - *Como* Presidente o usuario con permiso `rides.formation`, *quiero* ordenar la posición de salida de cada moto confirmada, elegir formación en Zigzag o Fila India y asignar roles tácticos (Líder, Bloqueador, Rodador, Escoba).
   - **Criterios de aceptación:**
     - Carga automática de asistentes confirmados (mostrando apodo, rango, moto y cilindrada `cc`).
     - Reordenamiento táctil fluido (subir/bajar/arrastrar posición), asignación automática de carril Izquierdo/Derecho en modo Zigzag y buscador para agregar asistentes de último minuto.
     - Botón *"Publicar Orden de Rodada"* que habilita la vista oficial a los participantes.
-- [ ] **HU-12: Vista Móvil "Mi Posición en la Rodada"**
+- [x] **HU-12: Vista Móvil "Mi Posición en la Rodada"**
   - *Como* motociclista participante, *quiero* ver gráficamente en mi teléfono mi posición exacta en la formación, mi lado del carril y qué motos van delante y detrás de mí.
   - **Criterios de aceptación:**
     - Diagrama vertical tipo carretera en dos columnas desfasadas (Zigzag) o una columna (Fila India).

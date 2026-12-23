@@ -40,6 +40,7 @@ export function useRideController() {
   const [error, setError] = useState<AppError | null>(null);
 
   const canPlanRides = hasPermission(PERMISSION_CODES.RIDES_PLAN);
+  const canManageFormation = hasPermission(PERMISSION_CODES.RIDES_FORMATION);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -411,6 +412,7 @@ export function useRideController() {
     error,
     setError,
     canPlanRides,
+    canManageFormation,
     computeDraftRoute,
     publishRide,
     addPointToExistingRide,
