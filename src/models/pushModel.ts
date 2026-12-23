@@ -59,18 +59,13 @@ export const pushModel = {
     userAgent: string;
   }): Promise<void> {
     const client = requireSupabase();
-    const { error } = await client.from('push_subscriptions').upsert(
-      {
-        user_id: params.userId,
-        endpoint: params.endpoint,
-        p256dh_key: params.p256dhKey,
-        auth_key: params.authKey,
-        device_platform: params.devicePlatform,
-        user_agent: params.userAgent.slice(0, 300),
-        last_used_at: new Date().toISOString(),
-      },
-      { onConflict: 'endpoint' }
-    );
+    const { error } = await client.rpc('register_push_subscription', {
+      p_endpoint: params.endpoint,
+      p_p256dh_key: params.p256dhKey,
+      p_auth_key: params.authKey,
+      p_device_platform: params.devicePlatform,
+      p_user_agent: params.userAgent.slice(0, 300),
+    });
 
     if (error) throw error;
   },
