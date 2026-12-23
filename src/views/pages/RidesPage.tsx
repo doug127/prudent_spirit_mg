@@ -307,22 +307,22 @@ export function RidesPage() {
 
           {/* Constructor multipunto: Hoteles, Puntos Turísticos, Retornos y Paradas Opcionales */}
           <div className="space-y-2.5 rounded-xl border border-zinc-800 bg-zinc-950/75 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-extrabold text-zinc-200">
+            <div className="space-y-1.5">
+              <span className="block text-xs font-extrabold text-zinc-200">
                 Puntos y Tramos del Viaje ({waypoints.length})
               </span>
               <select
                 value={pendingStopType}
                 onChange={(e) => setPendingStopType(e.target.value as WaypointStopType)}
-                className="min-h-[36px] rounded-lg border border-zinc-800 bg-zinc-900 px-2 text-[11px] font-bold text-amber-300"
+                className="min-h-[40px] w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs font-bold text-amber-300"
               >
-                <option value="hotel">Hotel / Hospedaje</option>
-                <option value="tourism">Punto Turístico</option>
-                <option value="destination_leg">Tramo / Destino parcial</option>
-                <option value="fuel">Combustible</option>
-                <option value="food">Comida</option>
-                <option value="regroup">Reagrupe</option>
-                <option value="checkpoint">Punto de Control</option>
+                <option value="hotel">Tipo: Hotel / Hospedaje</option>
+                <option value="tourism">Tipo: Punto Turístico</option>
+                <option value="destination_leg">Tipo: Tramo / Destino parcial</option>
+                <option value="fuel">Tipo: Combustible</option>
+                <option value="food">Tipo: Comida</option>
+                <option value="regroup">Tipo: Reagrupe</option>
+                <option value="checkpoint">Tipo: Punto de Control</option>
               </select>
             </div>
 
@@ -437,27 +437,27 @@ export function RidesPage() {
             onError={setError}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex gap-1.5">
+          <div className="space-y-2">
+            <div className="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 onClick={() =>
                   setTapTarget((prev) => (prev === 'origin' ? null : 'origin'))
                 }
-                className={`min-h-[34px] rounded-xl border px-2.5 text-[11px] font-bold ${
+                className={`min-h-[38px] rounded-xl border px-2 text-[11px] font-bold ${
                   tapTarget === 'origin'
                     ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300'
                     : 'border-zinc-800 bg-zinc-950 text-zinc-400'
                 }`}
               >
-                Pin A
+                Pin A (Salida)
               </button>
               <button
                 type="button"
                 onClick={() =>
                   setTapTarget((prev) => (prev === 'waypoint' ? null : 'waypoint'))
                 }
-                className={`min-h-[34px] rounded-xl border px-2.5 text-[11px] font-bold ${
+                className={`min-h-[38px] rounded-xl border px-2 text-[11px] font-bold ${
                   tapTarget === 'waypoint'
                     ? 'border-amber-500 bg-amber-500/20 text-amber-300'
                     : 'border-zinc-800 bg-zinc-950 text-zinc-400'
@@ -472,17 +472,17 @@ export function RidesPage() {
                     prev === 'destination' ? null : 'destination'
                   )
                 }
-                className={`min-h-[34px] rounded-xl border px-2.5 text-[11px] font-bold ${
+                className={`min-h-[38px] rounded-xl border px-2 text-[11px] font-bold ${
                   tapTarget === 'destination'
                     ? 'border-rose-500 bg-rose-500/20 text-rose-300'
                     : 'border-zinc-800 bg-zinc-950 text-zinc-400'
                 }`}
               >
-                Pin B
+                Pin B (Cierre)
               </button>
             </div>
 
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-zinc-300">
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950/70 px-3 py-2.5 text-xs font-bold text-zinc-300">
               <input
                 type="checkbox"
                 checked={isRoundTrip}
@@ -492,7 +492,7 @@ export function RidesPage() {
                 }}
                 className="accent-amber-500"
               />
-              Retornar al inicio (A)
+              <span>Incluir retorno final al punto de salida (A)</span>
             </label>
           </div>
 

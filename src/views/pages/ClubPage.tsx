@@ -199,7 +199,7 @@ export function ClubPage() {
                             onChange={(e) =>
                               void updateMemberRank(member.id, e.target.value || null)
                             }
-                            className="min-h-[40px] flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-2.5 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                            className="min-h-[40px] min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-2.5 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
                           >
                             <option value="">Sin rango</option>
                             {ranks.map((r) => (
@@ -214,7 +214,7 @@ export function ClubPage() {
                               type="button"
                               disabled={saving}
                               onClick={() => setMemberToDeactivate(member)}
-                              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-zinc-800 px-3 text-xs font-bold text-rose-300 active:bg-rose-500/20"
+                              className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl bg-zinc-800 px-3 text-xs font-bold text-rose-300 active:bg-rose-500/20"
                             >
                               <UserX className="h-3.5 w-3.5" /> Baja
                             </button>
@@ -254,21 +254,22 @@ export function ClubPage() {
                   max={99}
                   value={newRankOrder}
                   onChange={(e) => setNewRankOrder(e.target.value)}
-                  className="min-h-[44px] w-24 rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                  className="min-h-[44px] w-20 shrink-0 rounded-xl border border-zinc-800 bg-zinc-950 px-2.5 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
                   placeholder="Orden"
                 />
                 <input
                   type="color"
                   value={newRankColor}
                   onChange={(e) => setNewRankColor(e.target.value)}
-                  className="h-[44px] w-14 cursor-pointer rounded-xl border border-zinc-800 bg-zinc-950 p-1"
+                  className="h-[44px] w-12 shrink-0 cursor-pointer rounded-xl border border-zinc-800 bg-zinc-950 p-1"
                 />
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-xl bg-amber-500 text-xs font-extrabold text-zinc-950 disabled:opacity-60"
+                  className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-amber-500 px-2 text-xs font-extrabold text-zinc-950 disabled:opacity-60"
                 >
-                  <Plus className="h-4 w-4" /> Crear Rango
+                  <Plus className="h-4 w-4 shrink-0" />
+                  <span className="truncate">Crear Rango</span>
                 </button>
               </div>
             </form>

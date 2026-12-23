@@ -168,7 +168,7 @@ export function SuperAdminPage() {
                         onChange={(e) =>
                           void changeSystemRole(u.id, e.target.value as SystemRole)
                         }
-                        className="min-h-[42px] flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs font-bold text-zinc-100"
+                        className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs font-bold text-zinc-100"
                       >
                         <option value="member">Rol: Miembro</option>
                         <option value="president">Rol: Presidente</option>
@@ -179,7 +179,7 @@ export function SuperAdminPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => setUserToSuspend(u)}
-                        className="min-h-[42px] rounded-xl bg-rose-500/20 px-3 text-xs font-bold text-rose-300"
+                        className="min-h-[42px] shrink-0 rounded-xl bg-rose-500/20 px-3 text-xs font-bold text-rose-300"
                       >
                         Suspender
                       </button>

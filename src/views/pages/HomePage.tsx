@@ -231,8 +231,8 @@ export function HomePage() {
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-1">
-            <label className="inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs font-bold text-zinc-300">
-              <ImagePlus className="h-4 w-4 text-amber-400" />
+            <label className="inline-flex min-h-[42px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs font-bold text-zinc-300">
+              <ImagePlus className="h-4 w-4 shrink-0 text-amber-400" />
               <span className="truncate">
                 {flyerFile ? flyerFile.name : 'Adjuntar Flyer'}
               </span>
@@ -247,7 +247,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => setIsPinned((v) => !v)}
-              className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold ${
+              className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold ${
                 isPinned
                   ? 'border-amber-500 bg-amber-500/20 text-amber-300'
                   : 'border-zinc-800 bg-zinc-950 text-zinc-400'

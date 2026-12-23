@@ -296,7 +296,7 @@ export function ProfilePage() {
                 placeholder="Marca (ej. Yamaha)"
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
-                className="min-h-[44px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                className="min-h-[44px] min-w-0 w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
               />
               <input
                 type="text"
@@ -305,7 +305,7 @@ export function ProfilePage() {
                 placeholder="Modelo (ej. MT-07)"
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
-                className="min-h-[44px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                className="min-h-[44px] min-w-0 w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -316,7 +316,7 @@ export function ProfilePage() {
                 placeholder="Cilindrada (cc)"
                 value={displacementCc}
                 onChange={(e) => setDisplacementCc(e.target.value)}
-                className="min-h-[44px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                className="min-h-[44px] min-w-0 w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
               />
               <input
                 type="text"
@@ -324,7 +324,7 @@ export function ProfilePage() {
                 placeholder="Placa (opcional)"
                 value={plateNumber}
                 onChange={(e) => setPlateNumber(e.target.value)}
-                className="min-h-[44px] rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 uppercase focus:border-amber-500 focus:outline-none"
+                className="min-h-[44px] min-w-0 w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-xs text-zinc-100 uppercase focus:border-amber-500 focus:outline-none"
               />
             </div>
             <button

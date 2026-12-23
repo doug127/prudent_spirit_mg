@@ -328,8 +328,8 @@ export function RideCard({
         )}
 
         {/* Itinerario paso a paso */}
-        <div className="space-y-1.5 rounded-xl border border-zinc-800 bg-zinc-950/75 p-3 text-xs">
-          <div className="flex items-center justify-between">
+        <div className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-950/75 p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] font-extrabold tracking-wide text-zinc-400 uppercase">
               Itinerario del Viaje ({ride.waypoints.length + 2} puntos)
             </span>
@@ -337,7 +337,7 @@ export function RideCard({
               <button
                 type="button"
                 onClick={() => setShowAddPoint((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 px-2 py-1 text-[11px] font-extrabold text-amber-300"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-500/15 px-2.5 py-1 text-[11px] font-extrabold text-amber-300"
               >
                 {showAddPoint ? (
                   <>
@@ -345,7 +345,7 @@ export function RideCard({
                   </>
                 ) : (
                   <>
-                    <Plus className="h-3 w-3" /> Agregar Tramo / Salida
+                    <Plus className="h-3 w-3" /> Agregar Tramo
                   </>
                 )}
               </button>
@@ -410,11 +410,11 @@ export function RideCard({
               Sumar Nuevo Punto o Salida al Itinerario
             </p>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <select
                 value={newPointType}
                 onChange={(e) => setNewPointType(e.target.value as WaypointStopType)}
-                className="min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 text-xs font-bold text-zinc-100"
+                className="min-h-[40px] min-w-0 w-full rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 text-xs font-bold text-zinc-100"
               >
                 <option value="tourism">Punto Turístico</option>
                 <option value="hotel">Hotel / Hospedaje</option>
@@ -431,7 +431,7 @@ export function RideCard({
                   setPlacementMode(e.target.value as AppendPlacementMode)
                 }
                 disabled={newPointOptional}
-                className="min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 text-xs font-bold text-zinc-100 disabled:opacity-50"
+                className="min-h-[40px] min-w-0 w-full rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 text-xs font-bold text-zinc-100 disabled:opacity-50"
               >
                 <option value="before_destination">Antes del cierre (B)</option>
                 <option value="extend_destination">Extender cierre (B)</option>
@@ -516,7 +516,7 @@ export function RideCard({
               <select
                 value={selectedBikeId}
                 onChange={(e) => setSelectedBikeId(e.target.value)}
-                className="min-h-[40px] flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 text-xs text-zinc-100"
+                className="min-h-[40px] min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 text-xs text-zinc-100"
               >
                 {myMotorcycles.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -603,21 +603,21 @@ export function RideCard({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 pt-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <button
           type="button"
           onClick={() => setShowRoster((v) => !v)}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs font-bold text-zinc-200"
+          className="inline-flex min-h-[40px] min-w-0 items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs font-bold text-zinc-200"
         >
-          <Bike className="h-3.5 w-3.5 text-amber-400" />
-          <span>
+          <Bike className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+          <span className="truncate">
             {goingList.length} confirmados
             {maybeList.length > 0 ? ` • ${maybeList.length} en duda` : ''}
           </span>
           {showRoster ? (
-            <ChevronUp className="h-3.5 w-3.5" />
+            <ChevronUp className="h-3.5 w-3.5 shrink-0" />
           ) : (
-            <ChevronDown className="h-3.5 w-3.5" />
+            <ChevronDown className="h-3.5 w-3.5 shrink-0" />
           )}
         </button>
 
@@ -625,7 +625,7 @@ export function RideCard({
           <select
             value={ride.status}
             onChange={(e) => onStatusChange(ride.id, e.target.value as RideStatus)}
-            className="min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-950 px-2.5 text-xs font-bold text-zinc-300"
+            className="min-h-[40px] min-w-0 rounded-xl border border-zinc-800 bg-zinc-950 px-2.5 text-xs font-bold text-zinc-300"
           >
             <option value="scheduled">Estado: Programada</option>
             <option value="in_progress">Estado: En Ruta</option>

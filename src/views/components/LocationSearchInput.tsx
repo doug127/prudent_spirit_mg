@@ -94,7 +94,7 @@ export function LocationSearchInput({
         </div>
       ) : (
         <>
-          <div className="flex gap-1.5">
+          <div className="flex w-full items-center gap-1.5">
             <input
               type="text"
               value={query}
@@ -106,23 +106,23 @@ export function LocationSearchInput({
                 }
               }}
               placeholder={placeholder}
-              className="min-h-[44px] flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
+              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
             />
             <button
               type="button"
               disabled={searching || query.trim().length < 3}
               onClick={() => void handleSearch()}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-zinc-800 px-3 text-xs font-bold text-amber-400 disabled:opacity-40"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-zinc-800 px-2.5 text-xs font-bold text-amber-400 disabled:opacity-40"
             >
-              <Search className="h-3.5 w-3.5" />
-              {searching ? '...' : 'Buscar'}
+              <Search className="h-3.5 w-3.5 shrink-0" />
+              <span>{searching ? '...' : 'Buscar'}</span>
             </button>
             <button
               type="button"
               disabled={locatingGps}
               onClick={handleUseGps}
               title="Usar mi ubicación GPS actual"
-              className="flex min-h-[44px] w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-300 active:text-amber-400 disabled:opacity-40"
+              className="flex min-h-[44px] w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-300 active:text-amber-400 disabled:opacity-40"
             >
               <LocateFixed className="h-4 w-4" />
             </button>
