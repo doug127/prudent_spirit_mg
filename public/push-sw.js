@@ -30,7 +30,7 @@ self.addEventListener('push', (event) => {
   const options = {
     body: payload.body,
     icon: '/pwa-192x192.png',
-    badge: '/notification-badge.png',
+    badge: '/notification-badge.png?v=2',
     tag: payload.tag,
     renotify: true,
     vibrate: [150, 75, 150],
