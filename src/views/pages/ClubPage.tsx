@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Search, Shield, Users, KeyRound, Plus, UserCheck, UserX } from 'lucide-react';
+import { Search, Shield, Users, KeyRound, Plus } from 'lucide-react';
 import { useClubController } from '../../controllers/useClubController';
 import { RankBadge } from '../components/RankBadge';
 import { PermissionsPanel } from '../components/PermissionsPanel';
@@ -20,7 +20,6 @@ export function ClubPage() {
     canManageMembers,
     canManagePermissions,
     updateMemberRank,
-    toggleMemberActive,
     createRank,
   } = useClubController();
 
@@ -151,27 +150,6 @@ export function ClubPage() {
                           </option>
                         ))}
                       </select>
-
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => void toggleMemberActive(member.id, !member.is_active)}
-                        className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl px-3 text-xs font-bold ${
-                          member.is_active
-                            ? 'bg-zinc-800 text-rose-300 active:bg-rose-500/20'
-                            : 'bg-emerald-500/20 text-emerald-300'
-                        }`}
-                      >
-                        {member.is_active ? (
-                          <>
-                            <UserX className="h-3.5 w-3.5" /> Baja
-                          </>
-                        ) : (
-                          <>
-                            <UserCheck className="h-3.5 w-3.5" /> Activar
-                          </>
-                        )}
-                      </button>
                     </div>
                   )}
                 </li>
