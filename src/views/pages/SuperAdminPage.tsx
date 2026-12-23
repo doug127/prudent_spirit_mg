@@ -10,7 +10,8 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useSuperAdminController } from '../../controllers/useSuperAdminController';
-import type { SystemRole } from '../../models/types';
+import type { ProfileWithRank, SystemRole } from '../../models/types';
+import { ConfirmModal } from '../components/ConfirmModal';
 import { ErrorBanner } from '../components/ErrorBanner';
 
 type AdminTab = 'roles' | 'audit';
@@ -29,6 +30,7 @@ export function SuperAdminPage() {
   } = useSuperAdminController();
 
   const [tab, setTab] = useState<AdminTab>('roles');
+  const [userToSuspend, setUserToSuspend] = useState<ProfileWithRank | null>(null);
   const pendingUsers = users.filter((u) => !u.is_active);
   const activeUsers = users.filter((u) => u.is_active);
 
@@ -176,7 +178,7 @@ export function SuperAdminPage() {
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => void toggleUserActive(u.id, false)}
+                        onClick={() => setUserToSuspend(u)}
                         className="min-h-[42px] rounded-xl bg-rose-500/20 px-3 text-xs font-bold text-rose-300"
                       >
                         Suspender
@@ -225,6 +227,24 @@ export function SuperAdminPage() {
           ))}
         </ul>
       )}
+
+      <ConfirmModal
+        open={Boolean(userToSuspend)}
+        title="¿Suspender cuenta de usuario?"
+        description={
+          userToSuspend
+            ? `¿Confirmas suspender el acceso de ${userToSuspend.full_name} (${userToSuspend.email})? Quedará bloqueado en la aplicación hasta volver a aprobarlo.`
+            : ''
+        }
+        confirmLabel="Sí, suspender"
+        loading={Boolean(userToSuspend && savingUserId === userToSuspend.id)}
+        onCancel={() => setUserToSuspend(null)}
+        onConfirm={async () => {
+          if (!userToSuspend) return;
+          await toggleUserActive(userToSuspend.id, false);
+          setUserToSuspend(null);
+        }}
+      />
     </div>
   );
 }

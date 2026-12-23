@@ -11,8 +11,10 @@ import {
 import { useClubController } from '../../controllers/useClubController';
 import { RankBadge } from '../components/RankBadge';
 import { PermissionsPanel } from '../components/PermissionsPanel';
+import { ConfirmModal } from '../components/ConfirmModal';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { INPUT_LIMITS } from '../../services/validationService';
+import type { ProfileWithRank } from '../../models/types';
 
 type ClubTab = 'members' | 'permissions' | 'ranks';
 
@@ -40,6 +42,8 @@ export function ClubPage() {
   const [newRankName, setNewRankName] = useState('');
   const [newRankOrder, setNewRankOrder] = useState('9');
   const [newRankColor, setNewRankColor] = useState('#f59e0b');
+  const [memberToDeactivate, setMemberToDeactivate] =
+    useState<ProfileWithRank | null>(null);
 
   async function handleCreateRank(e: FormEvent) {
     e.preventDefault();
@@ -209,7 +213,7 @@ export function ClubPage() {
                             <button
                               type="button"
                               disabled={saving}
-                              onClick={() => void toggleMemberActive(member.id, false)}
+                              onClick={() => setMemberToDeactivate(member)}
                               className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-zinc-800 px-3 text-xs font-bold text-rose-300 active:bg-rose-500/20"
                             >
                               <UserX className="h-3.5 w-3.5" /> Baja
@@ -290,6 +294,28 @@ export function ClubPage() {
       )}
 
       {activeTab === 'permissions' && canManagePermissions && <PermissionsPanel />}
+
+      <ConfirmModal
+        open={Boolean(memberToDeactivate)}
+        title="¿Dar de baja al integrante?"
+        description={
+          memberToDeactivate
+            ? `¿Confirmas dar de baja a ${
+                memberToDeactivate.biker_nickname
+                  ? `"${memberToDeactivate.biker_nickname}" (${memberToDeactivate.full_name})`
+                  : memberToDeactivate.full_name
+              }? No podrá acceder a la aplicación hasta que un administrador lo reactive.`
+            : ''
+        }
+        confirmLabel="Sí, dar de baja"
+        loading={saving}
+        onCancel={() => setMemberToDeactivate(null)}
+        onConfirm={async () => {
+          if (!memberToDeactivate) return;
+          await toggleMemberActive(memberToDeactivate.id, false);
+          setMemberToDeactivate(null);
+        }}
+      />
     </div>
   );
 }

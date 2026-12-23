@@ -1,12 +1,13 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Plus, X, ImagePlus, Pin, Megaphone } from 'lucide-react';
 import {
   useAnnouncementController,
   type CategoryFilter,
 } from '../../controllers/useAnnouncementController';
-import type { AnnouncementCategory } from '../../models/types';
+import type { AnnouncementCategory, AnnouncementItem } from '../../models/types';
 import { INPUT_LIMITS } from '../../services/validationService';
 import { AnnouncementCard } from '../components/AnnouncementCard';
+import { ConfirmModal } from '../components/ConfirmModal';
 import { ErrorBanner } from '../components/ErrorBanner';
 
 const FILTERS: { value: CategoryFilter; label: string }[] = [
@@ -43,6 +44,33 @@ export function HomePage() {
   const [isPinned, setIsPinned] = useState(false);
   const [flyerFile, setFlyerFile] = useState<File | null>(null);
 
+  // Control del acordeón: por defecto solo el anuncio principal (primero fijado o último creado) inicia abierto
+  const featuredId = announcements[0]?.id ?? null;
+  const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
+  const [pendingDelete, setPendingDelete] = useState<AnnouncementItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (!featuredId) return;
+    setExpandedMap((prev) => {
+      if (featuredId in prev) return prev;
+      return { [featuredId]: true };
+    });
+  }, [featuredId]);
+
+  function isCardExpanded(id: string, index: number): boolean {
+    if (id in expandedMap) return expandedMap[id];
+    return index === 0;
+  }
+
+  function handleToggleExpand(id: string, index: number) {
+    const current = isCardExpanded(id, index);
+    setExpandedMap((prev) => ({
+      ...prev,
+      [id]: !current,
+    }));
+  }
+
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0] ?? null;
     setFlyerFile(file);
@@ -69,6 +97,18 @@ export function HomePage() {
       setIsPinned(false);
       setFlyerFile(null);
       setShowForm(false);
+      setExpandedMap({});
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!pendingDelete || !canManage) return;
+    setDeleting(true);
+    try {
+      await deleteAnnouncement(pendingDelete.id);
+      setPendingDelete(null);
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -262,21 +302,41 @@ export function HomePage() {
           </p>
         </div>
       ) : (
-        <div className="space-y-3.5">
-          {announcements.map((item) => (
+        <div className="space-y-2.5">
+          {announcements.map((item, index) => (
             <AnnouncementCard
               key={item.id}
               item={item}
+              isFeatured={index === 0}
+              isExpanded={isCardExpanded(item.id, index)}
+              onToggleExpand={() => handleToggleExpand(item.id, index)}
               currentUserId={currentUserId}
               canManage={canManage}
               ackBusy={ackBusyId === item.id}
               onToggleAck={(ann) => void toggleAcknowledge(ann)}
-              onTogglePin={(id, next) => void togglePin(id, next)}
-              onDelete={(id) => void deleteAnnouncement(id)}
+              onTogglePin={(id, next) => {
+                setExpandedMap({});
+                void togglePin(id, next);
+              }}
+              onRequestDelete={(ann) => setPendingDelete(ann)}
             />
           ))}
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(pendingDelete)}
+        title="¿Eliminar anuncio?"
+        description={
+          pendingDelete
+            ? `Vas a eliminar "${pendingDelete.title}" de la cartelera oficial. Esta acción no se puede deshacer.`
+            : ''
+        }
+        confirmLabel="Sí, eliminar"
+        loading={deleting}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => void handleConfirmDelete()}
+      />
     </div>
   );
 }
