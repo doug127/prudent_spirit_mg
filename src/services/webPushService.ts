@@ -1,6 +1,6 @@
 import type { PushDevicePlatform } from '../models/pushModel';
 
-const VAPID_PUBLIC_KEY = (import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '').trim();
+const VAPID_PUBLIC_KEY = (import.meta.env.VAPID_PUBLIC_KEY ?? '').trim();
 
 export interface SerializedPushSubscription {
   endpoint: string;
@@ -93,7 +93,7 @@ export async function subscribeBrowserToPush(): Promise<SerializedPushSubscripti
 
   if (!isVapidPublicKeyConfigured()) {
     throw new Error(
-      'Falta configurar VITE_VAPID_PUBLIC_KEY en las variables de entorno de la aplicación.'
+      'Falta configurar VAPID_PUBLIC_KEY en las variables de entorno de la aplicación.'
     );
   }
 
