@@ -14,9 +14,9 @@ export function MobileShellLayout() {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <img
-                src="/icon.svg"
+                src="/pwa-192x192.png"
                 alt={clubName}
-                className="h-9 w-9 rounded-xl border border-amber-500/40"
+                className="h-10 w-10 rounded-full border border-amber-500/50 bg-black object-cover"
               />
               <div>
                 <h1 className="text-sm font-extrabold tracking-wide text-zinc-100 uppercase">

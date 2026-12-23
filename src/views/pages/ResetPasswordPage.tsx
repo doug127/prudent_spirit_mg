@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Lock, Eye, EyeOff, KeyRound, ArrowLeft } from 'lucide-react';
+import { Lock, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { useAuthController } from '../../controllers/AuthContext';
 import {
   createValidationError,
@@ -53,9 +53,11 @@ export function ResetPasswordPage() {
       <div className="app-mobile-shell flex min-h-[100dvh] flex-col justify-between border-x border-zinc-900 bg-zinc-950 px-5 pt-safe pb-safe">
         <div className="pt-8">
           <div className="flex flex-col items-center text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-500/40 bg-amber-500/15">
-              <KeyRound className="h-8 w-8 text-amber-400" />
-            </div>
+            <img
+              src="/pwa-192x192.png"
+              alt="Prudent Spirit MG"
+              className="h-20 w-20 rounded-full border-2 border-amber-500/50 bg-black object-cover shadow-lg shadow-amber-500/15"
+            />
             <h1 className="mt-4 text-xl font-black tracking-wide text-zinc-100 uppercase">
               Nueva Contraseña
             </h1>

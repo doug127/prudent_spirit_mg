@@ -112,9 +112,9 @@ export function AuthPage() {
         <div className="pt-8">
           <div className="flex flex-col items-center text-center">
             <img
-              src="/icon.svg"
+              src="/pwa-512x512.png"
               alt="Prudent Spirit MG"
-              className="h-20 w-20 rounded-2xl border border-amber-500/40 shadow-lg shadow-amber-500/10"
+              className="h-24 w-24 rounded-full border-2 border-amber-500/50 bg-black object-cover shadow-lg shadow-amber-500/15"
             />
             <h1 className="mt-4 text-xl font-black tracking-wider text-zinc-100 uppercase">
               Prudent Spirit MG
