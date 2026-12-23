@@ -16,8 +16,10 @@ import { useAuthController } from '../../controllers/AuthContext';
 import { useProfileController } from '../../controllers/useProfileController';
 import { normalizeError, type AppError } from '../../services/errorService';
 import { RankBadge } from '../components/RankBadge';
+import { ConfirmModal } from '../components/ConfirmModal';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { INPUT_LIMITS } from '../../services/validationService';
+import type { Motorcycle } from '../../models/types';
 
 export function ProfilePage() {
   const {
@@ -54,6 +56,7 @@ export function ProfilePage() {
   const [model, setModel] = useState('');
   const [displacementCc, setDisplacementCc] = useState('');
   const [plateNumber, setPlateNumber] = useState('');
+  const [bikeToDelete, setBikeToDelete] = useState<Motorcycle | null>(null);
 
   useEffect(() => {
     if (profile) {
@@ -380,7 +383,7 @@ export function ProfilePage() {
                   )}
                   <button
                     type="button"
-                    onClick={() => void deleteBike(bike.id)}
+                    onClick={() => setBikeToDelete(bike)}
                     title="Eliminar moto"
                     className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-900 text-zinc-400 active:text-rose-400"
                   >
@@ -452,6 +455,24 @@ export function ProfilePage() {
         <LogOut className="h-4 w-4" />
         Cerrar Sesión
       </button>
+
+      <ConfirmModal
+        open={Boolean(bikeToDelete)}
+        title="¿Eliminar motocicleta?"
+        description={
+          bikeToDelete
+            ? `¿Seguro que deseas eliminar "${bikeToDelete.brand} ${bikeToDelete.model}" de tu perfil?`
+            : ''
+        }
+        confirmLabel="Sí, eliminar"
+        loading={saving}
+        onCancel={() => setBikeToDelete(null)}
+        onConfirm={async () => {
+          if (!bikeToDelete) return;
+          await deleteBike(bikeToDelete.id);
+          setBikeToDelete(null);
+        }}
+      />
     </div>
   );
 }

@@ -69,6 +69,9 @@ export function RidesPage() {
 
   const [rideToDelete, setRideToDelete] = useState<RideItem | null>(null);
   const [deletingRide, setDeletingRide] = useState(false);
+  const [waypointIndexToDelete, setWaypointIndexToDelete] = useState<number | null>(
+    null
+  );
 
   function invalidateCalculated() {
     setCalculatedBundle(null);
@@ -410,10 +413,7 @@ export function RidesPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            setWaypoints((prev) => prev.filter((_, i) => i !== idx));
-                            invalidateCalculated();
-                          }}
+                          onClick={() => setWaypointIndexToDelete(idx)}
                           className="flex h-7 w-7 items-center justify-center rounded-md bg-zinc-950 text-zinc-400 active:text-rose-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -665,6 +665,24 @@ export function RidesPage() {
           } finally {
             setDeletingRide(false);
           }
+        }}
+      />
+
+      <ConfirmModal
+        open={waypointIndexToDelete !== null}
+        title="¿Quitar punto del itinerario?"
+        description={
+          waypointIndexToDelete !== null && waypoints[waypointIndexToDelete]
+            ? `¿Deseas quitar el punto #${waypointIndexToDelete + 1} ("${waypoints[waypointIndexToDelete].name}") del itinerario?`
+            : ''
+        }
+        confirmLabel="Sí, quitar"
+        onCancel={() => setWaypointIndexToDelete(null)}
+        onConfirm={() => {
+          if (waypointIndexToDelete === null) return;
+          setWaypoints((prev) => prev.filter((_, i) => i !== waypointIndexToDelete));
+          setWaypointIndexToDelete(null);
+          invalidateCalculated();
         }}
       />
     </div>

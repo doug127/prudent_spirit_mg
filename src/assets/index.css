@@ -10,8 +10,6 @@
 
   html,
   body {
-    overscroll-behavior-y: none;
-    overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
     background-color: #09090b;
     color: #f4f4f5;
@@ -31,7 +29,8 @@
   min-height: 100dvh;
   margin-left: auto;
   margin-right: auto;
-  overflow-x: hidden;
+  /* clip recorta el desborde horizontal sin crear contenedor de scroll (no bloquea scroll vertical ni sticky) */
+  overflow-x: clip;
 }
 
 .pt-safe {
