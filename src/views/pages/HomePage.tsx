@@ -1,40 +1,282 @@
-import { Bell, Megaphone } from 'lucide-react';
-import { ModulePlaceholderCard } from '../components/ModulePlaceholderCard';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { Plus, X, ImagePlus, Pin, Megaphone } from 'lucide-react';
+import {
+  useAnnouncementController,
+  type CategoryFilter,
+} from '../../controllers/useAnnouncementController';
+import type { AnnouncementCategory } from '../../models/types';
+import { INPUT_LIMITS } from '../../services/validationService';
+import { AnnouncementCard } from '../components/AnnouncementCard';
+import { ErrorBanner } from '../components/ErrorBanner';
+
+const FILTERS: { value: CategoryFilter; label: string }[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'urgent', label: 'Urgentes' },
+  { value: 'meeting', label: 'Reuniones' },
+  { value: 'trip', label: 'Viajes' },
+  { value: 'official', label: 'Oficiales' },
+];
 
 export function HomePage() {
+  const {
+    currentUserId,
+    announcements,
+    filter,
+    setFilter,
+    loading,
+    saving,
+    ackBusyId,
+    error,
+    canManage,
+    createAnnouncement,
+    togglePin,
+    deleteAnnouncement,
+    toggleAcknowledge,
+  } = useAnnouncementController();
+
+  const [showForm, setShowForm] = useState(false);
+  const [category, setCategory] = useState<AnnouncementCategory>('official');
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [eventDate, setEventDate] = useState('');
+  const [locationName, setLocationName] = useState('');
+  const [isPinned, setIsPinned] = useState(false);
+  const [flyerFile, setFlyerFile] = useState<File | null>(null);
+
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] ?? null;
+    setFlyerFile(file);
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    const ok = await createAnnouncement({
+      title,
+      body,
+      category,
+      eventDate,
+      locationName,
+      isPinned,
+      flyerFile,
+    });
+
+    if (ok) {
+      setTitle('');
+      setBody('');
+      setCategory('official');
+      setEventDate('');
+      setLocationName('');
+      setIsPinned(false);
+      setFlyerFile(null);
+      setShowForm(false);
+    }
+  }
+
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/20 via-zinc-900 to-zinc-900 p-4">
-        <p className="text-xs font-semibold tracking-wider text-amber-400 uppercase">
-          Sprint 0 • Base PWA TypeScript Lista
-        </p>
-        <h2 className="mt-1 text-lg font-extrabold text-white">
-          Cartelera Oficial del Grupo
-        </h2>
-        <p className="mt-1 text-xs leading-relaxed text-zinc-300">
-          Aquí aparecerán los anuncios fijados, próximas reuniones y alertas push de rodadas
-          publicadas por el Presidente o miembros con permiso autorizado.
-        </p>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-extrabold text-zinc-100">Cartelera Oficial</h2>
+          <p className="text-xs text-zinc-400">
+            Reuniones, viajes próximos y comunicados del club
+          </p>
+        </div>
+
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => setShowForm((v) => !v)}
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 text-xs font-extrabold text-zinc-950 active:scale-[0.99]"
+          >
+            {showForm ? (
+              <>
+                <X className="h-4 w-4" /> Cerrar
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" /> Publicar
+              </>
+            )}
+          </button>
+        )}
       </div>
 
-      <ModulePlaceholderCard
-        sprint="Sprint 2 • EP-03"
-        title="Anuncios y Reuniones"
-        icon={Megaphone}
-        description="Feed móvil con anuncios categorizados (Reunión, Viaje, Oficial, Urgente) y confirmación táctil de lectura."
-        highlights={[
-          'Anuncios fijados en la parte superior',
-          'Botón rápido "Enterado" con contador para directiva',
-          'Disparo de notificaciones Web Push a Android e iPhone',
-        ]}
-      />
+      <ErrorBanner error={error} />
 
-      <ModulePlaceholderCard
-        sprint="Sprint 6 • EP-07"
-        title="Alertas Push en Tiempo Real"
-        icon={Bell}
-        description="Suscripción VAPID integrada en el Service Worker para no perder ningún comunicado ni cambio de formación."
-      />
+      {canManage && showForm && (
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-3 rounded-2xl border border-amber-500/35 bg-zinc-900/90 p-4"
+        >
+          <h3 className="text-sm font-extrabold text-amber-400">
+            Nuevo Anuncio Oficial
+          </h3>
+
+          <label className="block">
+            <span className="mb-1 block text-xs text-zinc-400">Categoría</span>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as AnnouncementCategory)}
+              className="min-h-[44px] w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs font-bold text-zinc-100 focus:border-amber-500 focus:outline-none"
+            >
+              <option value="official">Comunicado Oficial</option>
+              <option value="meeting">Reunión</option>
+              <option value="trip">Viaje Próximo</option>
+              <option value="urgent">Urgente</option>
+            </select>
+          </label>
+
+          <label className="block">
+            <div className="mb-1 flex items-center justify-between text-xs">
+              <span className="text-zinc-400">Título</span>
+              <span className="text-[11px] text-zinc-500">
+                {title.length}/{INPUT_LIMITS.ANNOUNCEMENT_TITLE_MAX}
+              </span>
+            </div>
+            <input
+              type="text"
+              required
+              maxLength={INPUT_LIMITS.ANNOUNCEMENT_TITLE_MAX}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Ej. Reunión general este jueves"
+              className="min-h-[46px] w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+            />
+          </label>
+
+          <label className="block">
+            <div className="mb-1 flex items-center justify-between text-xs">
+              <span className="text-zinc-400">Mensaje / Detalles</span>
+              <span className="text-[11px] text-zinc-500">
+                {body.length}/{INPUT_LIMITS.ANNOUNCEMENT_BODY_MAX}
+              </span>
+            </div>
+            <textarea
+              required
+              rows={4}
+              maxLength={INPUT_LIMITS.ANNOUNCEMENT_BODY_MAX}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="Escribe toda la información importante para el grupo..."
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+            />
+          </label>
+
+          <div className="grid grid-cols-1 gap-2.5">
+            <label className="block">
+              <span className="mb-1 block text-xs text-zinc-400">
+                Fecha y hora del evento (opcional)
+              </span>
+              <input
+                type="datetime-local"
+                value={eventDate}
+                onChange={(e) => setEventDate(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+              />
+            </label>
+
+            <label className="block">
+              <span className="mb-1 block text-xs text-zinc-400">
+                Punto / Ubicación (opcional)
+              </span>
+              <input
+                type="text"
+                maxLength={INPUT_LIMITS.ANNOUNCEMENT_LOCATION_MAX}
+                value={locationName}
+                onChange={(e) => setLocationName(e.target.value)}
+                placeholder="Ej. Sede Prudent Spirit MG / E/S Altamira"
+                className="min-h-[44px] w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+              />
+            </label>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <label className="inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs font-bold text-zinc-300">
+              <ImagePlus className="h-4 w-4 text-amber-400" />
+              <span className="truncate">
+                {flyerFile ? flyerFile.name : 'Adjuntar Flyer'}
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={() => setIsPinned((v) => !v)}
+              className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold ${
+                isPinned
+                  ? 'border-amber-500 bg-amber-500/20 text-amber-300'
+                  : 'border-zinc-800 bg-zinc-950 text-zinc-400'
+              }`}
+            >
+              <Pin className="h-3.5 w-3.5" />
+              Fijar arriba
+            </button>
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-amber-500 text-sm font-extrabold text-zinc-950 disabled:opacity-60"
+          >
+            {saving ? 'Publicando...' : 'Publicar en la Cartelera'}
+          </button>
+        </form>
+      )}
+
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        {FILTERS.map((f) => (
+          <button
+            key={f.value}
+            type="button"
+            onClick={() => setFilter(f.value)}
+            className={`min-h-[36px] shrink-0 rounded-full px-3.5 text-xs font-bold transition ${
+              filter === f.value
+                ? 'bg-amber-500 text-zinc-950'
+                : 'border border-zinc-800 bg-zinc-900 text-zinc-400'
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <p className="py-10 text-center text-xs text-zinc-400">
+          Cargando cartelera oficial...
+        </p>
+      ) : announcements.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-8 text-center">
+          <Megaphone className="mx-auto h-9 w-9 text-zinc-600" />
+          <p className="mt-2 text-sm font-bold text-zinc-300">
+            No hay anuncios publicados todavía
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">
+            {canManage
+              ? 'Toca "Publicar" arriba para crear el primer comunicado o reunión.'
+              : 'Cuando la directiva publique reuniones o viajes aparecerán aquí.'}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3.5">
+          {announcements.map((item) => (
+            <AnnouncementCard
+              key={item.id}
+              item={item}
+              currentUserId={currentUserId}
+              canManage={canManage}
+              ackBusy={ackBusyId === item.id}
+              onToggleAck={(ann) => void toggleAcknowledge(ann)}
+              onTogglePin={(id, next) => void togglePin(id, next)}
+              onDelete={(id) => void deleteAnnouncement(id)}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

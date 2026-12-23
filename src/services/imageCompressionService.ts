@@ -1,10 +1,13 @@
-export async function compressAvatarToWebP(
+async function compressImageToWebP(
   file: File,
-  maxSize = 360,
-  quality = 0.82
+  maxDimension: number,
+  quality: number
 ): Promise<Blob> {
   const imageBitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSize / Math.max(imageBitmap.width, imageBitmap.height));
+  const scale = Math.min(
+    1,
+    maxDimension / Math.max(imageBitmap.width, imageBitmap.height)
+  );
   const targetWidth = Math.max(1, Math.round(imageBitmap.width * scale));
   const targetHeight = Math.max(1, Math.round(imageBitmap.height * scale));
 
@@ -34,4 +37,20 @@ export async function compressAvatarToWebP(
       quality
     );
   });
+}
+
+export async function compressAvatarToWebP(
+  file: File,
+  maxSize = 360,
+  quality = 0.82
+): Promise<Blob> {
+  return compressImageToWebP(file, maxSize, quality);
+}
+
+export async function compressAnnouncementFlyerToWebP(
+  file: File,
+  maxSize = 960,
+  quality = 0.8
+): Promise<Blob> {
+  return compressImageToWebP(file, maxSize, quality);
 }

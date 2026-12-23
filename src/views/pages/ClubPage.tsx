@@ -1,5 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { Search, Shield, Users, KeyRound, Plus } from 'lucide-react';
+import {
+  Search,
+  Shield,
+  Users,
+  KeyRound,
+  Plus,
+  UserCheck,
+  UserX,
+} from 'lucide-react';
 import { useClubController } from '../../controllers/useClubController';
 import { RankBadge } from '../components/RankBadge';
 import { PermissionsPanel } from '../components/PermissionsPanel';
@@ -21,8 +29,12 @@ export function ClubPage() {
     canManageMembers,
     canManagePermissions,
     updateMemberRank,
+    toggleMemberActive,
     createRank,
   } = useClubController();
+
+  const pendingMembers = members.filter((m) => !m.is_active);
+  const activeMembers = members.filter((m) => m.is_active);
 
   const [activeTab, setActiveTab] = useState<ClubTab>('members');
   const [newRankName, setNewRankName] = useState('');
@@ -55,7 +67,12 @@ export function ClubPage() {
           }`}
         >
           <Users className="h-3.5 w-3.5" />
-          Miembros
+          <span>Miembros</span>
+          {canManageMembers && pendingMembers.length > 0 && (
+            <span className="rounded-full bg-rose-500 px-1.5 py-0.2 text-[10px] font-black text-white">
+              {pendingMembers.length}
+            </span>
+          )}
         </button>
 
         <button
@@ -103,59 +120,108 @@ export function ClubPage() {
 
           {loading ? (
             <p className="py-6 text-center text-xs text-zinc-400">Cargando directorio...</p>
-          ) : members.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-zinc-800 p-6 text-center text-xs text-zinc-500">
-              No se encontraron integrantes con ese filtro.
-            </p>
           ) : (
-            <ul className="space-y-2.5">
-              {members.map((member) => (
-                <li
-                  key={member.id}
-                  className={`rounded-2xl border p-3.5 ${
-                    member.is_active
-                      ? 'border-zinc-800 bg-zinc-900/70'
-                      : 'border-rose-500/20 bg-zinc-950 opacity-70'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-extrabold text-zinc-100">
-                        {member.biker_nickname
-                          ? `"${member.biker_nickname}" — ${member.full_name}`
-                          : member.full_name}
-                      </p>
-                      <div className="mt-1">
-                        <RankBadge rank={member.rank} systemRole={member.system_role} />
-                      </div>
-                    </div>
-                    <span className="shrink-0 rounded-lg bg-zinc-950 px-2 py-1 text-xs font-black text-amber-400">
-                      {Number(member.total_approved_km).toLocaleString('es-ES')} km
-                    </span>
-                  </div>
-
-                  {canManageMembers && member.system_role !== 'superadmin' && (
-                    <div className="mt-3 flex items-center gap-2 border-t border-zinc-800 pt-2.5">
-                      <select
-                        disabled={saving}
-                        value={member.rank_id ?? ''}
-                        onChange={(e) =>
-                          void updateMemberRank(member.id, e.target.value || null)
-                        }
-                        className="min-h-[40px] flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-2.5 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+            <>
+              {canManageMembers && pendingMembers.length > 0 && (
+                <section className="space-y-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5">
+                  <h3 className="text-xs font-extrabold tracking-wider text-amber-300 uppercase">
+                    Solicitudes Pendientes de Aprobación ({pendingMembers.length})
+                  </h3>
+                  <ul className="space-y-2">
+                    {pendingMembers.map((member) => (
+                      <li
+                        key={member.id}
+                        className="flex items-center justify-between gap-2.5 rounded-xl border border-amber-500/30 bg-zinc-950/90 p-3"
                       >
-                        <option value="">Sin rango</option>
-                        {ranks.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            #{r.hierarchy_order} {r.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-zinc-100">
+                            {member.biker_nickname
+                              ? `"${member.biker_nickname}" — ${member.full_name}`
+                              : member.full_name}
+                          </p>
+                          <p className="truncate text-[11px] text-zinc-400">
+                            {member.email}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => void toggleMemberActive(member.id, true)}
+                          className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl bg-emerald-500 px-3.5 text-xs font-extrabold text-zinc-950 disabled:opacity-60"
+                        >
+                          <UserCheck className="h-3.5 w-3.5" /> Aprobar
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {activeMembers.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-zinc-800 p-6 text-center text-xs text-zinc-500">
+                  No se encontraron integrantes activos con ese filtro.
+                </p>
+              ) : (
+                <ul className="space-y-2.5">
+                  {activeMembers.map((member) => (
+                    <li
+                      key={member.id}
+                      className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-extrabold text-zinc-100">
+                            {member.biker_nickname
+                              ? `"${member.biker_nickname}" — ${member.full_name}`
+                              : member.full_name}
+                          </p>
+                          <div className="mt-1">
+                            <RankBadge
+                              rank={member.rank}
+                              systemRole={member.system_role}
+                            />
+                          </div>
+                        </div>
+                        <span className="shrink-0 rounded-lg bg-zinc-950 px-2 py-1 text-xs font-black text-amber-400">
+                          {Number(member.total_approved_km).toLocaleString('es-ES')} km
+                        </span>
+                      </div>
+
+                      {canManageMembers && member.system_role !== 'superadmin' && (
+                        <div className="mt-3 flex items-center gap-2 border-t border-zinc-800 pt-2.5">
+                          <select
+                            disabled={saving}
+                            value={member.rank_id ?? ''}
+                            onChange={(e) =>
+                              void updateMemberRank(member.id, e.target.value || null)
+                            }
+                            className="min-h-[40px] flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-2.5 text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                          >
+                            <option value="">Sin rango</option>
+                            {ranks.map((r) => (
+                              <option key={r.id} value={r.id}>
+                                #{r.hierarchy_order} {r.name}
+                              </option>
+                            ))}
+                          </select>
+
+                          {member.system_role !== 'president' && (
+                            <button
+                              type="button"
+                              disabled={saving}
+                              onClick={() => void toggleMemberActive(member.id, false)}
+                              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-zinc-800 px-3 text-xs font-bold text-rose-300 active:bg-rose-500/20"
+                            >
+                              <UserX className="h-3.5 w-3.5" /> Baja
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
           )}
         </div>
       )}

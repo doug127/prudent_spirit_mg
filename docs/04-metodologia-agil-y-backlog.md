@@ -79,11 +79,11 @@ Este documento es el **tablero maestro de control ágil** del proyecto **MG-Bike
 ### Sprint 2 — Anuncios Oficiales y Reuniones (`EP-03`)
 **Objetivo:** Centralizar la cartelera oficial del grupo motero (reuniones, viajes próximos y avisos urgentes).
 
-- [ ] **HU-07: Publicación y Gestión de Anuncios**
+- [x] **HU-07: Publicación y Gestión de Anuncios**
   - *Como* Presidente o usuario con permiso `announcements.manage`, *quiero* publicar anuncios categorizados, fijarlos arriba y adjuntar fecha, ubicación o flyer.
   - **Criterios de aceptación:**
     - Formulario móvil con categorías (`Reunión`, `Viaje`, `Comunicado Oficial`, `Urgente`), opción *Fijar arriba* e imagen comprimida opcional.
-- [ ] **HU-08: Feed Móvil de Anuncios y Confirmación "Enterado"**
+- [x] **HU-08: Feed Móvil de Anuncios y Confirmación "Enterado"**
   - *Como* motociclista, *quiero* ver al abrir la app los anuncios importantes fijados y marcar *"Enterado"* con un toque.
   - **Criterios de aceptación:**
     - Feed ordenado por fijados primero y luego más recientes.

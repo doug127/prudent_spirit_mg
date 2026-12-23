@@ -8,6 +8,9 @@ export const INPUT_LIMITS = {
   RANK_NAME_MAX: 40,
   BIKE_TEXT_MAX: 40,
   PLATE_MAX: 12,
+  ANNOUNCEMENT_TITLE_MAX: 100,
+  ANNOUNCEMENT_BODY_MAX: 1500,
+  ANNOUNCEMENT_LOCATION_MAX: 120,
 } as const;
 
 const FULL_NAME_REGEX = /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü]+(?: [A-Za-zÁÉÍÓÚáéíóúÑñÜü]+)*$/;
@@ -183,5 +186,45 @@ export function validateMotorcycleFields(
     model,
     displacement_cc: params.displacement_cc,
     plate_number,
+  };
+}
+
+export function validateAnnouncementFields(
+  params: {
+    title: string;
+    body: string;
+    location_name?: string;
+  },
+  context = 'Validation.announcement'
+) {
+  const title = collapseSpaces(params.title);
+  const body = params.body.trim();
+  const locationRaw = params.location_name ? collapseSpaces(params.location_name) : '';
+
+  if (title.length < 3 || title.length > INPUT_LIMITS.ANNOUNCEMENT_TITLE_MAX) {
+    throw createValidationError(
+      `El título del anuncio debe tener entre 3 y ${INPUT_LIMITS.ANNOUNCEMENT_TITLE_MAX} caracteres.`,
+      context
+    );
+  }
+
+  if (body.length < 5 || body.length > INPUT_LIMITS.ANNOUNCEMENT_BODY_MAX) {
+    throw createValidationError(
+      `El mensaje del anuncio debe tener entre 5 y ${INPUT_LIMITS.ANNOUNCEMENT_BODY_MAX} caracteres.`,
+      context
+    );
+  }
+
+  if (locationRaw.length > INPUT_LIMITS.ANNOUNCEMENT_LOCATION_MAX) {
+    throw createValidationError(
+      `La ubicación no puede superar los ${INPUT_LIMITS.ANNOUNCEMENT_LOCATION_MAX} caracteres.`,
+      context
+    );
+  }
+
+  return {
+    title,
+    body,
+    location_name: locationRaw || null,
   };
 }

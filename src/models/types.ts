@@ -88,3 +88,31 @@ export type MileageStatus = 'pending' | 'approved' | 'rejected';
 export type AnnouncementCategory = 'meeting' | 'trip' | 'official' | 'urgent';
 export type RideStatus = 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
 export type RsvpStatus = 'going' | 'maybe' | 'not_going';
+
+export interface AnnouncementAck {
+  announcement_id: string;
+  user_id: string;
+  acknowledged_at: string;
+  user?: Pick<Profile, 'id' | 'full_name' | 'biker_nickname' | 'avatar_url'> | null;
+}
+
+export interface AnnouncementItem {
+  id: string;
+  title: string;
+  body: string;
+  category: AnnouncementCategory;
+  event_date: string | null;
+  location_name: string | null;
+  location_lat: number | null;
+  location_lng: number | null;
+  image_url: string | null;
+  is_pinned: boolean;
+  author_id: string;
+  created_at: string;
+  updated_at: string;
+  author?: Pick<
+    ProfileWithRank,
+    'id' | 'full_name' | 'biker_nickname' | 'avatar_url' | 'system_role' | 'rank'
+  > | null;
+  acks: AnnouncementAck[];
+}

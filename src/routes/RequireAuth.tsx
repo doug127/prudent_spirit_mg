@@ -45,8 +45,8 @@ export function RequireAuth() {
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-zinc-400">
             Tu cuenta (<strong>{profile.email}</strong>) fue registrada correctamente, pero
-            requiere la autorización del <strong>Superadmin</strong> del grupo antes de poder
-            acceder a los datos del club.
+            requiere la aprobación de un <strong>Administrador o Superadmin</strong> del grupo
+            antes de poder acceder a los datos del club.
           </p>
 
           <div className="mt-6 flex w-full flex-col gap-2.5">
