@@ -77,7 +77,7 @@ export function AuthPage() {
         });
         if (res.needsEmailConfirmation) {
           setInfo(
-            'Cuenta creada. Revisa tu correo electrónico para confirmar tu cuenta y luego inicia sesión.'
+            'Solicitud registrada. Tu cuenta quedará pendiente hasta que un administrador del grupo apruebe tu ingreso.'
           );
           setMode('login');
         }

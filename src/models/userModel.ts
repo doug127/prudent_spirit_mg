@@ -106,6 +106,17 @@ export const userModel = {
       targetId: params.targetUserId,
       metadata: updateData,
     });
+
+    // Si acaba de ser aprobado (isActive === true), disparar correo de bienvenida sin redirecciones
+    if (params.isActive === true) {
+      try {
+        await client.functions.invoke('send-welcome-email', {
+          body: { targetUserId: params.targetUserId },
+        });
+      } catch (emailErr) {
+        console.warn('No se pudo despachar correo de bienvenida:', emailErr);
+      }
+    }
   },
 
   async listRanks(): Promise<Rank[]> {
