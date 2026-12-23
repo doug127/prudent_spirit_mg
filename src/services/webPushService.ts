@@ -93,7 +93,7 @@ export async function subscribeBrowserToPush(): Promise<SerializedPushSubscripti
 
   if (!isVapidPublicKeyConfigured()) {
     throw new Error(
-      'Falta configurar VAPID_PUBLIC_KEY en las variables de entorno de la aplicación.'
+      'Las notificaciones Push no están disponibles temporalmente. Intenta más tarde.'
     );
   }
 
@@ -109,7 +109,7 @@ export async function subscribeBrowserToPush(): Promise<SerializedPushSubscripti
   const reg = await getReadyRegistration(6000);
   if (!reg) {
     throw new Error(
-      'El Service Worker aún no está activo. Recarga la app o ábrela desde el despliegue HTTPS en Vercel.'
+      'No se pudo iniciar el servicio de notificaciones. Cierra y vuelve a abrir la aplicación.'
     );
   }
 

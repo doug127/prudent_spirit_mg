@@ -90,8 +90,8 @@ export function normalizeError(err: unknown, context?: string): AppError {
   if (lower.includes('supabase no está configurado')) {
     normalized = new AppError({
       code: 'CONFIG_MISSING_ENV',
-      message: 'Falta configurar las credenciales de Supabase.',
-      hint: 'Crea tu archivo .env con VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY y reinicia pnpm run dev.',
+      message: 'Servicio temporalmente no disponible.',
+      hint: 'La aplicación no pudo conectarse en este momento. Intenta nuevamente en unos minutos.',
       context,
       status,
       providerCode,
@@ -100,8 +100,8 @@ export function normalizeError(err: unknown, context?: string): AppError {
   } else if (lower.includes('invalid api key') || lower.includes('no api key found')) {
     normalized = new AppError({
       code: 'CONFIG_INVALID_API_KEY',
-      message: 'La API Key de Supabase configurada en .env es inválida.',
-      hint: 'Abre Supabase → Project Settings → API Keys, copia la llave pública (anon / publishable) sin comillas ni espacios en VITE_SUPABASE_ANON_KEY y reinicia pnpm run dev.',
+      message: 'Error de conexión con la aplicación.',
+      hint: 'No se pudo validar el acceso al servicio. Intenta más tarde o contacta a soporte del club.',
       context,
       status: status ?? 401,
       providerCode,
@@ -111,7 +111,7 @@ export function normalizeError(err: unknown, context?: string): AppError {
     normalized = new AppError({
       code: 'AUTH_INVALID_CREDENTIALS',
       message: 'Correo o contraseña incorrectos.',
-      hint: 'Verifica que el correo esté bien escrito o usa "¿Olvidaste tu contraseña?".',
+      hint: 'Verifica que tus datos estén bien escritos o usa "¿Olvidaste tu contraseña?".',
       context,
       status: status ?? 400,
       providerCode,
@@ -121,7 +121,7 @@ export function normalizeError(err: unknown, context?: string): AppError {
     normalized = new AppError({
       code: 'AUTH_EMAIL_NOT_CONFIRMED',
       message: 'Tu correo electrónico aún no ha sido confirmado.',
-      hint: 'Revisa tu bandeja de entrada o desactiva "Confirm email" en Supabase → Authentication → Providers → Email.',
+      hint: 'Revisa tu bandeja de entrada o solicita ayuda a un administrador del club.',
       context,
       status: status ?? 400,
       providerCode,
@@ -164,8 +164,8 @@ export function normalizeError(err: unknown, context?: string): AppError {
   ) {
     normalized = new AppError({
       code: 'AUTH_EMAIL_SEND_ERROR',
-      message: 'No se pudo enviar el correo desde el servidor SMTP.',
-      hint: 'Revisa en Supabase → Authentication → SMTP Settings el puerto (587 para Gmail), el usuario completo y la contraseña de aplicación sin espacios.',
+      message: 'No se pudo enviar el correo en este momento.',
+      hint: 'Verifica tu conexión e intenta nuevamente en unos minutos, o contacta al soporte del club.',
       context,
       status: status ?? 500,
       providerCode,
@@ -228,18 +228,25 @@ export function normalizeError(err: unknown, context?: string): AppError {
   } else if (lower.includes('bucket') || lower.includes('payload too large') || lower.includes('mime type')) {
     normalized = new AppError({
       code: 'STORAGE_UPLOAD_ERROR',
-      message: 'No se pudo subir el archivo a Supabase Storage.',
-      hint: 'Verifica que la imagen sea ligera (JPG/PNG/WebP) y que la migración del bucket avatars esté aplicada.',
+      message: 'No se pudo subir el archivo.',
+      hint: 'Verifica que la imagen sea ligera (JPG, PNG o WebP) e intenta nuevamente.',
       context,
       status,
       providerCode,
       rawMessage,
     });
-  } else if (lower.includes('failed to fetch') || lower.includes('networkerror') || lower.includes('load failed')) {
+  } else if (
+    lower.includes('failed to fetch') ||
+    lower.includes('networkerror') ||
+    lower.includes('load failed') ||
+    lower.includes('timeout') ||
+    lower.includes('network request failed') ||
+    lower.includes('offline')
+  ) {
     normalized = new AppError({
       code: 'NETWORK_ERROR',
-      message: 'Sin conexión con el servidor de Supabase.',
-      hint: 'Revisa tu conexión a internet y verifica que VITE_SUPABASE_URL sea accesible.',
+      message: 'Error de conexión o internet lento.',
+      hint: 'Revisa tu señal de datos móviles o Wi-Fi e intenta nuevamente en unos segundos.',
       context,
       status,
       providerCode,
@@ -248,8 +255,8 @@ export function normalizeError(err: unknown, context?: string): AppError {
   } else {
     normalized = new AppError({
       code: 'UNKNOWN_ERROR',
-      message: 'Ocurrió un error inesperado al procesar la solicitud.',
-      hint: 'Despliega el detalle técnico abajo para ver la causa exacta.',
+      message: 'Ocurrió un error temporal en la aplicación.',
+      hint: 'Intenta nuevamente en unos segundos. Si el problema persiste, repórtalo al soporte del club.',
       context,
       status,
       providerCode,

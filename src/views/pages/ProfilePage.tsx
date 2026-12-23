@@ -444,7 +444,7 @@ export function ProfilePage() {
 
         {!push.isVapidConfigured && (
           <div className="rounded-xl border border-zinc-700 bg-zinc-950 p-3 text-[11px] text-zinc-400">
-            Falta configurar la llave pública <code className="text-amber-300">VAPID_PUBLIC_KEY</code> en Vercel / <code>.env</code> para habilitar el envío Push.
+            Las notificaciones Push no están disponibles temporalmente en esta versión.
           </div>
         )}
 

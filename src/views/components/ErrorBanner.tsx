@@ -6,6 +6,14 @@ interface ErrorBannerProps {
   error: AppError | null;
 }
 
+function sanitizeTechnicalMessage(raw: string): string {
+  return raw
+    .replace(/supabase/gi, 'servidor')
+    .replace(/vercel/gi, 'la aplicación')
+    .replace(/postgrest|postgresql|postgres/gi, 'base de datos')
+    .replace(/VITE_[A-Z0-9_]+|VAPID_[A-Z0-9_]+/g, 'configuración interna');
+}
+
 export function ErrorBanner({ error }: ErrorBannerProps) {
   const [showDetails, setShowDetails] = useState(false);
 
@@ -30,7 +38,7 @@ export function ErrorBanner({ error }: ErrorBannerProps) {
             )}
             {error.providerCode && (
               <span className="rounded-md bg-zinc-900/80 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
-                PG {error.providerCode}
+                REF {error.providerCode}
               </span>
             )}
           </div>
@@ -65,7 +73,8 @@ export function ErrorBanner({ error }: ErrorBannerProps) {
                 </p>
               )}
               <p className="break-words">
-                <span className="text-zinc-500">Original:</span> {error.rawMessage}
+                <span className="text-zinc-500">Detalle:</span>{' '}
+                {sanitizeTechnicalMessage(error.rawMessage)}
               </p>
             </div>
           )}

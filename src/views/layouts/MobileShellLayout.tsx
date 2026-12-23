@@ -22,7 +22,7 @@ export function MobileShellLayout() {
                 <h1 className="text-sm font-extrabold tracking-wide text-zinc-100 uppercase">
                   {clubName}
                 </h1>
-                <p className="text-[11px] text-zinc-400">App Móvil Oficial • MVC</p>
+                <p className="text-[11px] text-zinc-400">App Móvil Oficial</p>
               </div>
             </div>
 
@@ -39,7 +39,7 @@ export function MobileShellLayout() {
                 </>
               ) : (
                 <>
-                  <WifiOff className="h-3.5 w-3.5" /> Sin .env
+                  <WifiOff className="h-3.5 w-3.5" /> Sin conexión
                 </>
               )}
             </span>

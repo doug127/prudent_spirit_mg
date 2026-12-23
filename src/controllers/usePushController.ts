@@ -128,8 +128,7 @@ export function usePushController() {
 
       if (result.skipped) {
         setFeedback(
-          result.reason ||
-            'El servidor aún no tiene configuradas las llaves VAPID (VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY).'
+          'El servicio de notificaciones Push aún no está habilitado en el servidor.'
         );
       } else if (result.sent > 0) {
         setFeedback(
