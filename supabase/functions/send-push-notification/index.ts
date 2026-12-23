@@ -79,11 +79,18 @@ Deno.serve(async (req: Request) => {
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
-    const { data: callerProfile } = await adminClient
+    const { data: callerProfile, error: callerProfileErr } = await adminClient
       .from('profiles')
       .select('id, is_active, system_role')
       .eq('id', caller.id)
       .single();
+
+    if (callerProfileErr) {
+      return jsonResponse(
+        { error: `Error validando perfil del emisor: ${callerProfileErr.message}` },
+        500
+      );
+    }
 
     if (!callerProfile?.is_active) {
       return jsonResponse({ error: 'Cuenta inactiva' }, 403);
