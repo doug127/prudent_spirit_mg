@@ -20,7 +20,9 @@ import {
   clearStoredBiometric,
   enrollBiometricOnDevice,
   getStoredBiometricMeta,
+  isBiometricLocked,
   isBiometricSupported,
+  setBiometricLocked,
   syncBiometricRefreshToken,
   verifyBiometricOnDevice,
   type BiometricBindingMeta,
@@ -64,6 +66,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [biometricAvailable, setBiometricAvailable] = useState<boolean>(false);
   const [biometricMeta, setBiometricMeta] = useState<BiometricBindingMeta | null>(() =>
     getStoredBiometricMeta()
+  );
+  const [biometricLocked, setBiometricLockedState] = useState<boolean>(
+    () => isBiometricLocked() && Boolean(getStoredBiometricMeta())
   );
   const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -143,6 +148,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadUserContext, session]);
 
   const signIn = useCallback(async (identifier: string, password: string) => {
+    setBiometricLocked(false);
+    setBiometricLockedState(false);
     await authModel.signInWithIdentifier(identifier, password);
   }, []);
 
@@ -153,13 +160,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (refreshed?.user && refreshed.refresh_token) {
         syncBiometricRefreshToken(refreshed.user.id, refreshed.refresh_token);
       }
+      setBiometricLocked(false);
+      setBiometricLockedState(false);
+      setSession(refreshed);
+      await loadUserContext(refreshed);
       await authModel.touchBiometricCredential(credentialId);
     } catch (err) {
       clearStoredBiometric();
+      setBiometricLockedState(false);
       setBiometricMeta(null);
       throw err;
     }
-  }, []);
+  }, [loadUserContext]);
 
   const enableBiometric = useCallback(async () => {
     if (!session?.user || !session.refresh_token) {
@@ -210,12 +222,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    const hasLocalBio = Boolean(getStoredBiometricMeta());
-    await authModel.signOut(hasLocalBio ? 'local' : 'global');
+    const localMeta = getStoredBiometricMeta();
+    const isMyBiometricDevice =
+      Boolean(localMeta) && localMeta?.userId === session?.user?.id;
+
+    if (isMyBiometricDevice) {
+      // Mantiene el refresh_token válido en Supabase pero bloquea el acceso exigiendo huella/Face ID
+      setBiometricLocked(true);
+      setBiometricLockedState(true);
+      setIsPasswordRecovery(false);
+      setProfile(null);
+      setGrantedPermissions([]);
+      return;
+    }
+
+    await authModel.signOut('local');
     setIsPasswordRecovery(false);
     setProfile(null);
     setGrantedPermissions([]);
-  }, []);
+  }, [session?.user?.id]);
 
   const value = useMemo<AuthContextValue>(() => {
     const isSuperAdmin =
@@ -228,7 +253,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       grantedPermissions,
       loading,
-      isAuthenticated: Boolean(session?.user),
+      isAuthenticated: Boolean(session?.user) && !biometricLocked,
       isPasswordRecovery,
       isSuperAdmin,
       isPresident,
@@ -251,6 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     profile,
     grantedPermissions,
     loading,
+    biometricLocked,
     isPasswordRecovery,
     biometricAvailable,
     biometricMeta,

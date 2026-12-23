@@ -1,6 +1,7 @@
 import { AppError } from './errorService';
 
 const STORAGE_KEY = 'psmg_biometric_binding_v1';
+const LOCK_KEY = 'psmg_biometric_locked_v1';
 
 export interface BiometricBindingMeta {
   credentialId: string;
@@ -244,10 +245,25 @@ export function syncBiometricRefreshToken(userId: string, refreshToken: string):
   );
 }
 
+export function isBiometricLocked(): boolean {
+  if (typeof localStorage === 'undefined') return false;
+  return localStorage.getItem(LOCK_KEY) === '1';
+}
+
+export function setBiometricLocked(locked: boolean): void {
+  if (typeof localStorage === 'undefined') return;
+  if (locked) {
+    localStorage.setItem(LOCK_KEY, '1');
+  } else {
+    localStorage.removeItem(LOCK_KEY);
+  }
+}
+
 export function clearStoredBiometric(): string | null {
   const stored = readStored();
   if (typeof localStorage !== 'undefined') {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LOCK_KEY);
   }
   return stored?.credentialId ?? null;
 }
