@@ -14,6 +14,8 @@ export const INPUT_LIMITS = {
   RIDE_TITLE_MAX: 80,
   RIDE_DESCRIPTION_MAX: 800,
   WAYPOINT_NAME_MAX: 90,
+  MILEAGE_NOTES_MAX: 300,
+  REVIEW_NOTES_MAX: 250,
 } as const;
 
 const FULL_NAME_REGEX = /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü]+(?: [A-Za-zÁÉÍÓÚáéíóúÑñÜü]+)*$/;
@@ -285,4 +287,18 @@ export function validateRideFields(
     meetupAtIso: new Date(params.meetupAt).toISOString(),
     departureAtIso: new Date(params.departureAt).toISOString(),
   };
+}
+
+export function validateRejectionReason(
+  raw: string,
+  context = 'Validation.mileageReject'
+): string {
+  const clean = collapseSpaces(raw);
+  if (clean.length < 4 || clean.length > INPUT_LIMITS.REVIEW_NOTES_MAX) {
+    throw createValidationError(
+      `Debes escribir un motivo de rechazo (entre 4 y ${INPUT_LIMITS.REVIEW_NOTES_MAX} caracteres).`,
+      context
+    );
+  }
+  return clean;
 }

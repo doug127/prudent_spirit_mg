@@ -127,18 +127,18 @@ Este documento es el **tablero maestro de control ágil** del proyecto **MG-Bike
 ### Sprint 5 — Registro y Autorización de Kilometraje + Ranking (`EP-06`)
 **Objetivo:** Contabilizar el kilometraje de cada miembro a partir de su punto de partida y llegada, sujeto a autorización oficial.
 
-- [ ] **HU-13: Solicitud de Kilometraje por Punto de Partida y Llegada (OSM)**
+- [x] **HU-13: Solicitud de Kilometraje por Punto de Partida y Llegada (OSM)**
   - *Como* miembro, *quiero* indicar mi punto de partida y mi punto de llegada (o vincular una rodada oficial) para que el sistema calcule mis kilómetros reales y los envíe a autorización.
   - **Criterios de aceptación:**
     - Selector móvil de Origen y Destino (búsqueda OSM, pin en mapa o precarga desde una Rodada Oficial) + selector *Solo Ida* / *Ida y Vuelta*.
     - Previsualización inmediata del mapa trazado y los kilómetros calculados antes de enviar.
     - Al guardar, queda en estado `pending` (editable/cancelable por el miembro únicamente mientras siga pendiente).
-- [ ] **HU-14: Bandeja Móvil de Autorización de Kilometraje**
+- [x] **HU-14: Bandeja Móvil de Autorización de Kilometraje**
   - *Como* Presidente o usuario con permiso `mileage.approve`, *quiero* revisar las solicitudes pendientes viendo el mapa Partida -> Llegada y autorizarlas o rechazarlas con un toque.
   - **Criterios de aceptación:**
     - Tarjetas de revisión rápida con mapa de la ruta, fecha, moto, solicitante y botones **Autorizar** / **Rechazar** (con motivo obligatorio al rechazar).
     - Al autorizar, el Trigger SQL suma automáticamente los kilómetros a `profiles.total_approved_km` y registra la acción en `audit_logs`.
-- [ ] **HU-15: Historial Personal y Ranking de Kilometraje del Club**
+- [x] **HU-15: Historial Personal y Ranking de Kilometraje del Club**
   - *Como* miembro, *quiero* consultar mi odómetro oficial acumulado, el estado de mis solicitudes y la tabla de posiciones (ranking) de kilometraje del grupo por temporada/año e histórico.
   - **Criterios de aceptación:**
     - Pestaña *Mi Kilometraje* con desglose de km aprobados vs. en revisión.

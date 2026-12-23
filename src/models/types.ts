@@ -179,6 +179,53 @@ export interface RideFormationSlot {
   > | null;
 }
 
+export interface MileageWaypointPoint {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+export interface MileageLogItem {
+  id: string;
+  user_id: string;
+  motorcycle_id: string | null;
+  ride_id: string | null;
+  ride_date: string;
+  origin_name: string;
+  origin_lat: number;
+  origin_lng: number;
+  destination_name: string;
+  destination_lat: number;
+  destination_lng: number;
+  waypoints_json: MileageWaypointPoint[];
+  is_round_trip: boolean;
+  calculated_km: number;
+  approved_km: number | null;
+  route_polyline: string | null;
+  member_notes: string | null;
+  status: MileageStatus;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_notes: string | null;
+  created_at: string;
+  user?: Pick<
+    ProfileWithRank,
+    'id' | 'full_name' | 'biker_nickname' | 'avatar_url' | 'system_role' | 'rank'
+  > | null;
+  reviewer?: Pick<Profile, 'id' | 'full_name' | 'biker_nickname'> | null;
+  motorcycle?: Pick<
+    Motorcycle,
+    'id' | 'brand' | 'model' | 'displacement_cc' | 'plate_number'
+  > | null;
+  ride?: Pick<RideItem, 'id' | 'title'> | null;
+}
+
+export interface MileageRankingRow {
+  profile: ProfileWithRank;
+  totalKm: number;
+  tripsCount: number;
+}
+
 export interface AnnouncementAck {
   announcement_id: string;
   user_id: string;
