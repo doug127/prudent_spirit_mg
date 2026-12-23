@@ -7,11 +7,14 @@ import {
   Plus,
   UserCheck,
   UserX,
+  Phone,
+  ChevronRight,
 } from 'lucide-react';
 import { useClubController } from '../../controllers/useClubController';
 import { RankBadge } from '../components/RankBadge';
 import { PermissionsPanel } from '../components/PermissionsPanel';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { MemberProfileSummaryModal } from '../components/MemberProfileSummaryModal';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { INPUT_LIMITS } from '../../services/validationService';
 import type { ProfileWithRank } from '../../models/types';
@@ -44,6 +47,7 @@ export function ClubPage() {
   const [newRankColor, setNewRankColor] = useState('#f59e0b');
   const [memberToDeactivate, setMemberToDeactivate] =
     useState<ProfileWithRank | null>(null);
+  const [selectedMember, setSelectedMember] = useState<ProfileWithRank | null>(null);
 
   async function handleCreateRank(e: FormEvent) {
     e.preventDefault();
@@ -137,7 +141,11 @@ export function ClubPage() {
                         key={member.id}
                         className="flex items-center justify-between gap-2.5 rounded-xl border border-amber-500/30 bg-zinc-950/90 p-3"
                       >
-                        <div className="min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedMember(member)}
+                          className="min-w-0 flex-1 text-left"
+                        >
                           <p className="truncate text-sm font-bold text-zinc-100">
                             {member.biker_nickname
                               ? `"${member.biker_nickname}" — ${member.full_name}`
@@ -146,7 +154,7 @@ export function ClubPage() {
                           <p className="truncate text-[11px] text-zinc-400">
                             {member.email}
                           </p>
-                        </div>
+                        </button>
                         <button
                           type="button"
                           disabled={saving}
@@ -172,24 +180,54 @@ export function ClubPage() {
                       key={member.id}
                       className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-extrabold text-zinc-100">
-                            {member.biker_nickname
-                              ? `"${member.biker_nickname}" — ${member.full_name}`
-                              : member.full_name}
-                          </p>
-                          <div className="mt-1">
-                            <RankBadge
-                              rank={member.rank}
-                              systemRole={member.system_role}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedMember(member)}
+                        className="flex w-full items-start justify-between gap-2 text-left"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          {member.avatar_url ? (
+                            <img
+                              src={member.avatar_url}
+                              alt={member.full_name}
+                              className="h-10 w-10 shrink-0 rounded-xl border border-zinc-700 object-cover"
                             />
+                          ) : (
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-black text-amber-400">
+                              {(member.biker_nickname || member.full_name)
+                                .trim()
+                                .slice(0, 2)
+                                .toUpperCase()}
+                            </div>
+                          )}
+
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-extrabold text-zinc-100">
+                              {member.biker_nickname
+                                ? `"${member.biker_nickname}" — ${member.full_name}`
+                                : member.full_name}
+                            </p>
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              <RankBadge
+                                rank={member.rank}
+                                systemRole={member.system_role}
+                              />
+                              {member.phone && (
+                                <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                                  <Phone className="h-2.5 w-2.5" /> SOS
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
-                        <span className="shrink-0 rounded-lg bg-zinc-950 px-2 py-1 text-xs font-black text-amber-400">
-                          {Number(member.total_approved_km).toLocaleString('es-ES')} km
-                        </span>
-                      </div>
+
+                        <div className="flex shrink-0 items-center gap-1">
+                          <span className="rounded-lg bg-zinc-950 px-2 py-1 text-xs font-black text-amber-400">
+                            {Number(member.total_approved_km).toLocaleString('es-VE')} km
+                          </span>
+                          <ChevronRight className="h-4 w-4 text-zinc-500" />
+                        </div>
+                      </button>
 
                       {canManageMembers && member.system_role !== 'superadmin' && (
                         <div className="mt-3 flex items-center gap-2 border-t border-zinc-800 pt-2.5">
@@ -295,6 +333,11 @@ export function ClubPage() {
       )}
 
       {activeTab === 'permissions' && canManagePermissions && <PermissionsPanel />}
+
+      <MemberProfileSummaryModal
+        member={selectedMember}
+        onClose={() => setSelectedMember(null)}
+      />
 
       <ConfirmModal
         open={Boolean(memberToDeactivate)}

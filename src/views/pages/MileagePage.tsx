@@ -9,7 +9,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useMileageController } from '../../controllers/useMileageController';
-import type { MileageLogItem, MileageWaypointPoint } from '../../models/types';
+import type {
+  MileageLogItem,
+  MileageWaypointPoint,
+  ProfileWithRank,
+} from '../../models/types';
 import {
   reverseGeocodeOsm,
   type CalculatedOsmRoute,
@@ -20,6 +24,7 @@ import { LocationSearchInput } from '../components/LocationSearchInput';
 import { OsmRouteMap, type MapMarkerPoint } from '../components/OsmRouteMap';
 import { MileageLogCard } from '../components/MileageLogCard';
 import { MileageRankingList } from '../components/MileageRankingList';
+import { MemberProfileSummaryModal } from '../components/MemberProfileSummaryModal';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { ErrorBanner } from '../components/ErrorBanner';
 
@@ -78,6 +83,7 @@ export function MileagePage() {
   const [logToDelete, setLogToDelete] = useState<MileageLogItem | null>(null);
   const [deletingLog, setDeletingLog] = useState(false);
   const [stepIdxToDelete, setStepIdxToDelete] = useState<number | null>(null);
+  const [selectedMember, setSelectedMember] = useState<ProfileWithRank | null>(null);
 
   const selectedBikeId =
     motorcycleId ||
@@ -623,6 +629,7 @@ export function MileagePage() {
           currentYear={stats.currentYear}
           currentUserId={currentUserId}
           onChangePeriod={setRankingPeriod}
+          onSelectMember={setSelectedMember}
         />
       )}
 
@@ -663,6 +670,11 @@ export function MileagePage() {
         </div>
       )}
 
+      <MemberProfileSummaryModal
+        member={selectedMember}
+        onClose={() => setSelectedMember(null)}
+      />
+
       <ConfirmModal
         open={Boolean(logToDelete)}
         title="¿Cancelar solicitud de kilometraje?"
@@ -684,6 +696,11 @@ export function MileagePage() {
             setDeletingLog(false);
           }
         }}
+      />
+
+      <MemberProfileSummaryModal
+        member={selectedMember}
+        onClose={() => setSelectedMember(null)}
       />
 
       <ConfirmModal
