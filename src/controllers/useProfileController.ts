@@ -2,6 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { userModel } from '../models/userModel';
 import { compressAvatarToWebP } from '../services/imageCompressionService';
 import { normalizeError, type AppError } from '../services/errorService';
+import {
+  validateBikerNickname,
+  validateFullName,
+  validateMotorcycleFields,
+  validateVenezuelanPhone,
+} from '../services/validationService';
 import { useAuthController } from './AuthContext';
 import type { Motorcycle } from '../models/types';
 
@@ -37,10 +43,17 @@ export function useProfileController() {
       setError(null);
       setFeedback(null);
       try {
+        const validFullName = validateFullName(payload.full_name, 'Profile.updateProfile');
+        const validNickname = validateBikerNickname(
+          payload.biker_nickname,
+          'Profile.updateProfile'
+        );
+        const validPhone = validateVenezuelanPhone(payload.phone, 'Profile.updateProfile');
+
         await userModel.updateOwnProfile(profile.id, {
-          full_name: payload.full_name,
-          biker_nickname: payload.biker_nickname || null,
-          phone: payload.phone || null,
+          full_name: validFullName,
+          biker_nickname: validNickname,
+          phone: validPhone,
         });
         await refreshProfile();
         setFeedback('Perfil actualizado correctamente.');
@@ -91,12 +104,22 @@ export function useProfileController() {
       setSaving(true);
       setError(null);
       try {
+        const validBike = validateMotorcycleFields(
+          {
+            brand: payload.brand,
+            model: payload.model,
+            displacement_cc: payload.displacement_cc,
+            plate_number: payload.plate_number,
+          },
+          'Profile.addMotorcycle'
+        );
+
         await userModel.createMotorcycle({
           userId: profile.id,
-          brand: payload.brand,
-          model: payload.model,
-          displacement_cc: payload.displacement_cc,
-          plate_number: payload.plate_number || null,
+          brand: validBike.brand,
+          model: validBike.model,
+          displacement_cc: validBike.displacement_cc,
+          plate_number: validBike.plate_number,
           is_primary: motorcycles.length === 0 ? true : payload.is_primary,
         });
         await loadMotorcycles();

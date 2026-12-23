@@ -2,11 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Lock, Mail, User, ShieldCheck, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { useAuthController } from '../../controllers/AuthContext';
+import { normalizeError, type AppError } from '../../services/errorService';
 import {
-  createValidationError,
-  normalizeError,
-  type AppError,
-} from '../../services/errorService';
+  INPUT_LIMITS,
+  validateBikerNickname,
+  validateFullName,
+} from '../../services/validationService';
 import { ErrorBanner } from '../components/ErrorBanner';
 
 type AuthMode = 'login' | 'register' | 'reset';
@@ -37,10 +38,14 @@ export function AuthPage() {
       if (mode === 'login') {
         await signIn(email, password);
       } else if (mode === 'register') {
-        if (!fullName.trim()) {
-          throw createValidationError('Ingresa tu nombre completo.', 'Auth.register');
-        }
-        const res = await signUp({ email, password, fullName, bikerNickname });
+        const validFullName = validateFullName(fullName, 'Auth.register');
+        const validNickname = validateBikerNickname(bikerNickname, 'Auth.register');
+        const res = await signUp({
+          email,
+          password,
+          fullName: validFullName,
+          bikerNickname: validNickname ?? undefined,
+        });
         if (res.needsEmailConfirmation) {
           setInfo(
             'Cuenta creada. Revisa tu correo electrónico para confirmar tu cuenta y luego inicia sesión.'
@@ -114,14 +119,18 @@ export function AuthPage() {
             {mode === 'register' && (
               <>
                 <label className="block">
-                  <span className="mb-1.5 block text-xs font-semibold text-zinc-300">
-                    Nombre completo
-                  </span>
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-zinc-300">Nombre completo</span>
+                    <span className="text-[11px] text-zinc-500">
+                      {fullName.length}/{INPUT_LIMITS.FULL_NAME_MAX}
+                    </span>
+                  </div>
                   <div className="relative">
                     <User className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                     <input
                       type="text"
                       required
+                      maxLength={INPUT_LIMITS.FULL_NAME_MAX}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Ej. Carlos Mendoza"
@@ -131,13 +140,19 @@ export function AuthPage() {
                 </label>
 
                 <label className="block">
-                  <span className="mb-1.5 block text-xs font-semibold text-zinc-300">
-                    Apodo motero (opcional)
-                  </span>
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-zinc-300">
+                      Apodo motero (opcional)
+                    </span>
+                    <span className="text-[11px] text-zinc-500">
+                      {bikerNickname.length}/{INPUT_LIMITS.NICKNAME_MAX}
+                    </span>
+                  </div>
                   <div className="relative">
                     <ShieldCheck className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                     <input
                       type="text"
+                      maxLength={INPUT_LIMITS.NICKNAME_MAX}
                       value={bikerNickname}
                       onChange={(e) => setBikerNickname(e.target.value)}
                       placeholder="Ej. Lobo"

@@ -4,6 +4,7 @@ import { useClubController } from '../../controllers/useClubController';
 import { RankBadge } from '../components/RankBadge';
 import { PermissionsPanel } from '../components/PermissionsPanel';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { INPUT_LIMITS } from '../../services/validationService';
 
 type ClubTab = 'members' | 'permissions' | 'ranks';
 
@@ -170,6 +171,7 @@ export function ClubPage() {
               <input
                 type="text"
                 required
+                maxLength={INPUT_LIMITS.RANK_NAME_MAX}
                 placeholder="Nombre del rango (ej. Tesorero)"
                 value={newRankName}
                 onChange={(e) => setNewRankName(e.target.value)}

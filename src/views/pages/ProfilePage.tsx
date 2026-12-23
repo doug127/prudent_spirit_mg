@@ -15,6 +15,7 @@ import { useAuthController } from '../../controllers/AuthContext';
 import { useProfileController } from '../../controllers/useProfileController';
 import { RankBadge } from '../components/RankBadge';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { INPUT_LIMITS } from '../../services/validationService';
 
 export function ProfilePage() {
   const { isSuperAdmin, signOut } = useAuthController();
@@ -172,10 +173,16 @@ export function ProfilePage() {
         <h3 className="text-sm font-bold text-zinc-100">Datos del Motociclista</h3>
 
         <label className="block">
-          <span className="mb-1 block text-xs text-zinc-400">Nombre completo</span>
+          <div className="mb-1 flex items-center justify-between text-xs">
+            <span className="text-zinc-400">Nombre completo</span>
+            <span className="text-[11px] text-zinc-500">
+              {fullName.length}/{INPUT_LIMITS.FULL_NAME_MAX}
+            </span>
+          </div>
           <input
             type="text"
             required
+            maxLength={INPUT_LIMITS.FULL_NAME_MAX}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             className="min-h-[46px] w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
@@ -183,9 +190,15 @@ export function ProfilePage() {
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-xs text-zinc-400">Apodo de carretera</span>
+          <div className="mb-1 flex items-center justify-between text-xs">
+            <span className="text-zinc-400">Apodo de carretera</span>
+            <span className="text-[11px] text-zinc-500">
+              {nickname.length}/{INPUT_LIMITS.NICKNAME_MAX}
+            </span>
+          </div>
           <input
             type="text"
+            maxLength={INPUT_LIMITS.NICKNAME_MAX}
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
             placeholder="Ej. Lobo"
@@ -194,12 +207,16 @@ export function ProfilePage() {
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-xs text-zinc-400">Teléfono / Emergencia</span>
+          <div className="mb-1 flex items-center justify-between text-xs">
+            <span className="text-zinc-400">Teléfono Venezuela (Emergencia)</span>
+            <span className="text-[11px] text-zinc-500">VE (+58)</span>
+          </div>
           <input
             type="tel"
+            maxLength={INPUT_LIMITS.PHONE_VE_MAX}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="+58 412 ..."
+            placeholder="0412-1234567 o +58 412-1234567"
             className="min-h-[46px] w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
           />
         </label>
@@ -239,6 +256,7 @@ export function ProfilePage() {
               <input
                 type="text"
                 required
+                maxLength={INPUT_LIMITS.BIKE_TEXT_MAX}
                 placeholder="Marca (ej. Yamaha)"
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
@@ -247,6 +265,7 @@ export function ProfilePage() {
               <input
                 type="text"
                 required
+                maxLength={INPUT_LIMITS.BIKE_TEXT_MAX}
                 placeholder="Modelo (ej. MT-07)"
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
@@ -265,6 +284,7 @@ export function ProfilePage() {
               />
               <input
                 type="text"
+                maxLength={INPUT_LIMITS.PLATE_MAX}
                 placeholder="Placa (opcional)"
                 value={plateNumber}
                 onChange={(e) => setPlateNumber(e.target.value)}

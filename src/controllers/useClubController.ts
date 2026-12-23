@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { userModel } from '../models/userModel';
 import { PERMISSION_CODES } from '../models/permissionModel';
 import { normalizeError, type AppError } from '../services/errorService';
+import { validateRankName } from '../services/validationService';
 import { useAuthController } from './AuthContext';
 import type { ProfileWithRank, Rank } from '../models/types';
 
@@ -95,7 +96,12 @@ export function useClubController() {
       setSaving(true);
       setError(null);
       try {
-        await userModel.createRank({ ...payload, actorId: profile.id });
+        const cleanName = validateRankName(payload.name, 'Club.createRank');
+        await userModel.createRank({
+          ...payload,
+          name: cleanName,
+          actorId: profile.id,
+        });
         await loadClubData();
         return true;
       } catch (err) {
