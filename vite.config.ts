@@ -13,6 +13,7 @@ export default defineConfig({
       includeAssets: [
         'favicon.png',
         'notification-badge.png',
+        'notification-icon.png',
         'apple-touch-icon.png',
         'pwa-192x192.png',
         'pwa-512x512.png',

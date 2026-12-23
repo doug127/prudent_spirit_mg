@@ -29,7 +29,7 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: payload.body,
-    icon: '/pwa-192x192.png',
+    icon: '/notification-icon.png?v=1',
     badge: '/notification-badge.png?v=3',
     tag: payload.tag,
     renotify: true,
