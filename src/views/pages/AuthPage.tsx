@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Lock, Mail, User, ShieldCheck, KeyRound } from 'lucide-react';
+import { Lock, Mail, User, ShieldCheck, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { useAuthController } from '../../controllers/AuthContext';
 import {
   createValidationError,
@@ -16,6 +16,7 @@ export function AuthPage() {
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState('');
   const [bikerNickname, setBikerNickname] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -173,15 +174,23 @@ export function AuthPage() {
                 <div className="relative">
                   <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
                     autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Mínimo 6 caracteres"
-                    className="min-h-[48px] w-full rounded-xl border border-zinc-800 bg-zinc-900 pr-3.5 pl-10 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
+                    className="min-h-[48px] w-full rounded-xl border border-zinc-800 bg-zinc-900 pr-11 pl-10 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label="Mostrar u ocultar contraseña"
+                    className="absolute top-1/2 right-2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-400 active:text-zinc-100"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
               </label>
             )}
