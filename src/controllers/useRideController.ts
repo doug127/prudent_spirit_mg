@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { rideModel, type DraftWaypointInput } from '../models/rideModel';
+import { pushModel } from '../models/pushModel';
 import { userModel } from '../models/userModel';
 import { PERMISSION_CODES } from '../models/permissionModel';
 import {
@@ -179,6 +180,15 @@ export function useRideController() {
           routePolyline: bundle.baseRoute.encodedPolyline,
           fullRoutePolyline: bundle.fullRoute.encodedPolyline,
           waypoints: params.waypoints,
+        });
+
+        void pushModel.dispatchPushSafe({
+          event: 'ride.created',
+          title: `Nueva Rodada: ${valid.title}`,
+          body: `${params.origin.shortName} → ${params.destination.shortName} (${bundle.baseRoute.distanceKm} km). Confirma tu asistencia.`,
+          url: '/rides',
+          tag: 'psmg-ride',
+          excludeSelf: true,
         });
 
         await loadData();

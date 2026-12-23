@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { mileageModel } from '../models/mileageModel';
+import { pushModel } from '../models/pushModel';
 import { rideModel } from '../models/rideModel';
 import { userModel } from '../models/userModel';
 import { PERMISSION_CODES } from '../models/permissionModel';
@@ -214,12 +215,26 @@ export function useMileageController() {
           );
         }
 
+        const targetLog = pendingApprovals.find((l) => l.id === params.logId);
+        const approvedKmFixed = Number(params.approvedKm.toFixed(2));
+
         await mileageModel.approveMileageRequest({
           logId: params.logId,
           approverId: profile.id,
-          approvedKm: Number(params.approvedKm.toFixed(2)),
+          approvedKm: approvedKmFixed,
           reviewNotes: params.reviewNotes?.trim() || null,
         });
+
+        if (targetLog?.user_id) {
+          void pushModel.dispatchPushSafe({
+            event: 'mileage.approved',
+            title: '¡Kilometraje Autorizado!',
+            body: `Se aprobaron +${approvedKmFixed} km (${targetLog.origin_name} → ${targetLog.destination_name}) en tu odómetro oficial.`,
+            url: '/mileage',
+            tag: `psmg-km-${params.logId}`,
+            targetUserIds: [targetLog.user_id],
+          });
+        }
 
         setFeedback('¡Kilometraje autorizado y sumado al odómetro oficial!');
         await Promise.all([loadAll(), refreshProfile()]);
@@ -229,7 +244,7 @@ export function useMileageController() {
         setReviewingId(null);
       }
     },
-    [profile?.id, canApprove, loadAll, refreshProfile]
+    [profile?.id, canApprove, pendingApprovals, loadAll, refreshProfile]
   );
 
   const rejectRequest = useCallback(
@@ -240,12 +255,25 @@ export function useMileageController() {
       setFeedback(null);
 
       try {
+        const targetLog = pendingApprovals.find((l) => l.id === logId);
         const cleanReason = validateRejectionReason(reason, 'Mileage.reject');
         await mileageModel.rejectMileageRequest({
           logId,
           approverId: profile.id,
           reviewNotes: cleanReason,
         });
+
+        if (targetLog?.user_id) {
+          void pushModel.dispatchPushSafe({
+            event: 'mileage.rejected',
+            title: 'Solicitud de Km Rechazada',
+            body: `Observación: ${cleanReason.slice(0, 140)}`,
+            url: '/mileage',
+            tag: `psmg-km-${logId}`,
+            targetUserIds: [targetLog.user_id],
+          });
+        }
+
         setFeedback('Solicitud rechazada con observación.');
         await loadAll();
       } catch (err) {
@@ -254,7 +282,7 @@ export function useMileageController() {
         setReviewingId(null);
       }
     },
-    [profile?.id, canApprove, loadAll]
+    [profile?.id, canApprove, pendingApprovals, loadAll]
   );
 
   const deletePendingRequest = useCallback(

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { announcementModel } from '../models/announcementModel';
+import { pushModel } from '../models/pushModel';
 import { PERMISSION_CODES } from '../models/permissionModel';
 import { compressAnnouncementFlyerToWebP } from '../services/imageCompressionService';
 import { normalizeError, type AppError } from '../services/errorService';
@@ -84,6 +85,18 @@ export function useAnnouncementController() {
           locationName: valid.location_name,
           imageUrl,
           isPinned: params.isPinned,
+        });
+
+        void pushModel.dispatchPushSafe({
+          event: 'announcement.created',
+          title:
+            params.category === 'urgent'
+              ? `URGENTE: ${valid.title}`
+              : `Nuevo Anuncio: ${valid.title}`,
+          body: valid.body.slice(0, 160),
+          url: '/',
+          tag: 'psmg-announcement',
+          excludeSelf: true,
         });
 
         await loadAnnouncements();

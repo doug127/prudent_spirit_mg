@@ -11,9 +11,13 @@ import {
   Bike,
   Save,
   Fingerprint,
+  Bell,
+  BellOff,
+  Smartphone,
 } from 'lucide-react';
 import { useAuthController } from '../../controllers/AuthContext';
 import { useProfileController } from '../../controllers/useProfileController';
+import { usePushController } from '../../controllers/usePushController';
 import { normalizeError, type AppError } from '../../services/errorService';
 import { RankBadge } from '../components/RankBadge';
 import { ConfirmModal } from '../components/ConfirmModal';
@@ -33,6 +37,7 @@ export function ProfilePage() {
   const [biometricBusy, setBiometricBusy] = useState(false);
   const [biometricError, setBiometricError] = useState<AppError | null>(null);
   const [biometricInfo, setBiometricInfo] = useState<string | null>(null);
+  const push = usePushController();
   const {
     profile,
     motorcycles,
@@ -393,6 +398,102 @@ export function ProfilePage() {
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Bell className="h-4 w-4 text-amber-400" />
+            <h3 className="text-sm font-bold text-zinc-100">
+              Notificaciones Push (Tiempo Real)
+            </h3>
+          </div>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              push.isSubscribed
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : push.permission === 'denied'
+                  ? 'bg-rose-500/20 text-rose-300'
+                  : 'bg-zinc-800 text-zinc-400'
+            }`}
+          >
+            {push.isSubscribed
+              ? 'Activas'
+              : push.permission === 'denied'
+                ? 'Bloqueadas'
+                : 'Inactivas'}
+          </span>
+        </div>
+
+        <p className="text-xs leading-relaxed text-zinc-400">
+          Recibe alertas instantáneas en tu teléfono cuando publiquen anuncios, nuevas
+          rodadas, tu posición en formación o aprueben tus kilómetros.
+        </p>
+
+        {push.needsIosInstallForPush && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-amber-200">
+            <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <p>
+              <strong>En iPhone (iOS):</strong> primero pulsa{' '}
+              <strong>Compartir → Agregar a pantalla de inicio</strong> y abre la app
+              desde el ícono instalado para poder activar las notificaciones Push.
+            </p>
+          </div>
+        )}
+
+        {!push.isVapidConfigured && (
+          <div className="rounded-xl border border-zinc-700 bg-zinc-950 p-3 text-[11px] text-zinc-400">
+            Falta configurar la llave pública <code className="text-amber-300">VITE_VAPID_PUBLIC_KEY</code> en Vercel / <code>.env</code> para habilitar el envío Push.
+          </div>
+        )}
+
+        <ErrorBanner error={push.error} />
+        {push.feedback && (
+          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs text-emerald-300">
+            {push.feedback}
+          </div>
+        )}
+
+        <button
+          type="button"
+          disabled={
+            push.busy ||
+            push.loading ||
+            push.needsIosInstallForPush ||
+            !push.isSupported ||
+            (!push.isSubscribed && !push.isVapidConfigured)
+          }
+          onClick={() =>
+            void (push.isSubscribed ? push.disablePush() : push.enablePush())
+          }
+          className={`flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl text-xs font-extrabold disabled:opacity-50 ${
+            push.isSubscribed
+              ? 'border border-zinc-700 bg-zinc-950 text-rose-300'
+              : 'border border-amber-500/40 bg-amber-500/15 text-amber-300'
+          }`}
+        >
+          {push.isSubscribed ? (
+            <>
+              <BellOff className="h-4 w-4" />
+              {push.busy
+                ? 'Actualizando...'
+                : 'Desactivar Notificaciones en este Teléfono'}
+            </>
+          ) : (
+            <>
+              <Bell className="h-4 w-4" />
+              {push.busy
+                ? 'Activando...'
+                : 'Activar Notificaciones Push en este Teléfono'}
+            </>
+          )}
+        </button>
+
+        {push.deviceCount > 0 && (
+          <p className="text-center text-[11px] text-zinc-500">
+            Dispositivos vinculados a tu cuenta: {push.deviceCount}
+          </p>
         )}
       </section>
 

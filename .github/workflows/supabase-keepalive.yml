@@ -1,0 +1,29 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # Martes y viernes a las 09:00 UTC (evita pausa automática de 7 días en Supabase Free Tier)
+    - cron: '0 9 * * 2,5'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Keep Supabase Active
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ping Supabase Auth Health Endpoint
+        env:
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          if [ -z "$SUPABASE_PROJECT_ID" ]; then
+            echo "Falta el secreto SUPABASE_PROJECT_ID"
+            exit 1
+          fi
+          URL="https://${SUPABASE_PROJECT_ID}.supabase.co/auth/v1/health"
+          echo "Haciendo ping a $URL ..."
+          HTTP_CODE=$(curl -sS -o /dev/null -w "%{http_code}" "$URL")
+          echo "Respuesta HTTP: $HTTP_CODE"
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 400 ]; then
+            exit 1
+          fi

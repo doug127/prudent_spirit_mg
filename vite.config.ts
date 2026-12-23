@@ -15,6 +15,7 @@ export default defineConfig({
         'pwa-192x192.png',
         'pwa-512x512.png',
         'logo.jpg',
+        'push-sw.js',
       ],
       manifest: {
         name: 'Prudent Spirit MG',
@@ -49,6 +50,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['/push-sw.js'],
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,

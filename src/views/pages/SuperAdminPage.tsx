@@ -8,8 +8,10 @@ import {
   Eye,
   EyeOff,
   RefreshCw,
+  BellRing,
 } from 'lucide-react';
 import { useSuperAdminController } from '../../controllers/useSuperAdminController';
+import { usePushController } from '../../controllers/usePushController';
 import type { ProfileWithRank, SystemRole } from '../../models/types';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -31,6 +33,7 @@ export function SuperAdminPage() {
 
   const [tab, setTab] = useState<AdminTab>('roles');
   const [userToSuspend, setUserToSuspend] = useState<ProfileWithRank | null>(null);
+  const push = usePushController();
   const pendingUsers = users.filter((u) => !u.is_active);
   const activeUsers = users.filter((u) => u.is_active);
 
@@ -52,14 +55,31 @@ export function SuperAdminPage() {
         </button>
       </div>
 
-      <section className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4">
+      <section className="space-y-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4">
         <div className="flex items-center gap-2 text-rose-300">
           <Wrench className="h-5 w-5" />
           <h2 className="text-base font-extrabold">Soporte Técnico • Superadmin</h2>
         </div>
-        <p className="mt-1 text-xs text-rose-200/80">
-          Control global de Presidencia, cuentas, visibilidad en ranking y bitácora de auditoría.
+        <p className="text-xs text-rose-200/80">
+          Control global de Presidencia, cuentas, visibilidad en ranking, pruebas Push y bitácora de auditoría.
         </p>
+
+        <button
+          type="button"
+          disabled={push.busy}
+          onClick={() => void push.sendTestPush()}
+          className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-zinc-950/80 text-xs font-extrabold text-amber-300 active:bg-zinc-900 disabled:opacity-50"
+        >
+          <BellRing className="h-4 w-4" />
+          {push.busy ? 'Enviando prueba Push...' : 'Enviar Notificación Push de Prueba'}
+        </button>
+
+        <ErrorBanner error={push.error} />
+        {push.feedback && (
+          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">
+            {push.feedback}
+          </div>
+        )}
       </section>
 
       <div className="grid grid-cols-2 gap-1 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-1">

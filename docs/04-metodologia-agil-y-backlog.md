@@ -149,16 +149,16 @@ Este documento es el **tablero maestro de control ágil** del proyecto **MG-Bike
 ### Sprint 6 — Notificaciones Web Push (Android & iPhone) y Despliegue Gratuito (`EP-07`)
 **Objetivo:** Activar alertas push nativas en Android e iOS y publicar la aplicación en producción a costo $0.
 
-- [ ] **HU-16: Suscripción Web Push Multiplataforma y Guía iOS**
+- [x] **HU-16: Suscripción Web Push Multiplataforma y Guía iOS**
   - *Como* usuario en Android o iPhone, *quiero* activar las notificaciones push en mi teléfono para enterarme al instante de anuncios, rutas, mi orden de formación y mis kilómetros aprobados.
   - **Criterios de aceptación:**
     - Service Worker configurado para eventos `push` y `notificationclick` (abre directamente la pantalla correspondiente de la app).
     - Detección inteligente en iPhone: si no está abierta como PWA desde la pantalla de inicio, muestra asistente visual *"Pulsa Compartir -> Agregar a inicio para activar notificaciones"*.
-- [ ] **HU-17: Motor de Despacho Push en Supabase Edge Functions**
+- [x] **HU-17: Motor de Despacho Push en Supabase Edge Functions**
   - *Como* sistema, *quiero* enviar notificaciones Web Push firmadas con VAPID cuando se creen anuncios, rodadas, se publique el orden de formación o se revisen kilómetros.
   - **Criterios de aceptación:**
     - Edge Function `send-push-notification` operativa con limpieza automática de endpoints vencidos y botón de prueba desde el Panel de Superadmin.
-- [ ] **HU-18: Despliegue Gratuito en Producción y Keep-Alive**
+- [x] **HU-18: Despliegue Gratuito en Producción y Keep-Alive**
   - *Como* Superadmin, *quiero* desplegar la PWA en Vercel o Cloudflare Pages con HTTPS gratuito y asegurar que Supabase no se pause por inactividad.
   - **Criterios de aceptación:**
     - Pipeline de despliegue continuo conectado al repositorio.

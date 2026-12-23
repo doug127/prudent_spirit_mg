@@ -4,6 +4,7 @@ import {
   type ClubMemberWithBike,
   type FormationDraftSlotInput,
 } from '../models/formationModel';
+import { pushModel } from '../models/pushModel';
 import { PERMISSION_CODES } from '../models/permissionModel';
 import { normalizeError, type AppError } from '../services/errorService';
 import { useAuthController } from './AuthContext';
@@ -245,6 +246,17 @@ export function useFormationController(rideId: string | undefined) {
           slots: payload,
         });
 
+        if (publish && slots.length > 0) {
+          void pushModel.dispatchPushSafe({
+            event: 'ride.formation_published',
+            title: 'Orden de Rodada Publicado',
+            body: `Ya está lista tu posición oficial para "${ride?.title || 'la próxima rodada'}". Revisa tu carril y posición.`,
+            url: `/rides/${rideId}/formation`,
+            tag: `psmg-formation-${rideId}`,
+            targetUserIds: slots.map((s) => s.user_id),
+          });
+        }
+
         setIsPublished(publish);
         setFeedback(
           publish
@@ -258,7 +270,7 @@ export function useFormationController(rideId: string | undefined) {
         setSaving(false);
       }
     },
-    [rideId, canManageFormation, slots, formationType, loadBundle]
+    [rideId, ride?.title, canManageFormation, slots, formationType, loadBundle]
   );
 
   const availableMembersToAdd = useMemo(() => {
