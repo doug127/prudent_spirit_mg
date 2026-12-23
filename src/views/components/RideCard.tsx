@@ -38,6 +38,9 @@ import { RankBadge } from './RankBadge';
 
 interface RideCardProps {
   ride: RideItem;
+  isFeatured: boolean;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
   currentUserId: string | null;
   myMotorcycles: Motorcycle[];
   canPlanRides: boolean;
@@ -105,6 +108,9 @@ function formatDuration(minutes: number | null): string {
 
 export function RideCard({
   ride,
+  isFeatured,
+  isExpanded,
+  onToggleExpand,
   currentUserId,
   myMotorcycles,
   canPlanRides,
@@ -225,46 +231,100 @@ export function RideCard({
     }
   }
 
+  const creatorName = ride.creator?.biker_nickname
+    ? `"${ride.creator.biker_nickname}"`
+    : ride.creator?.full_name || 'Directiva';
+
   return (
-    <article className="space-y-3.5 rounded-2xl border border-zinc-800/90 bg-zinc-900/75 p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-1.5">
+    <article
+      className={`overflow-hidden rounded-2xl border transition ${
+        isFeatured
+          ? 'border-amber-500/50 bg-gradient-to-b from-amber-500/12 via-zinc-900/95 to-zinc-900/85 shadow-lg shadow-amber-500/5'
+          : 'border-zinc-800/90 bg-zinc-900/70'
+      }`}
+    >
+      {/* Cabecera de acordeón (siempre visible, permite abrir y colapsar incluso la principal) */}
+      <button
+        type="button"
+        onClick={onToggleExpand}
+        aria-expanded={isExpanded}
+        className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left active:bg-zinc-800/40"
+      >
+        <div className="min-w-0 flex-1">
+          <div className="mb-1 flex flex-wrap items-center gap-1.5">
             <span
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${statusMeta.className}`}
+              className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${statusMeta.className}`}
             >
               {statusMeta.label}
             </span>
-            <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-300">
-              {baseKm.toLocaleString('es-VE')} km base
-              {ride.is_round_trip ? ' (Ida/Vuelta)' : ''}
+            <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-extrabold text-amber-300">
+              {totalFullKm.toLocaleString('es-VE')} km
             </span>
-            {optionalKm > 0 && (
-              <span className="rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-300">
-                +{optionalKm.toLocaleString('es-VE')} km opc. (Total:{' '}
-                {totalFullKm.toLocaleString('es-VE')} km)
-              </span>
-            )}
-            {ride.estimated_duration_min && (
-              <span className="text-[11px] font-semibold text-zinc-400">
-                • {formatDuration(ride.estimated_duration_min)}
-              </span>
-            )}
+            <span className="text-[10px] font-semibold text-zinc-400">
+              •{' '}
+              {new Date(ride.meetup_at).toLocaleDateString('es-VE', {
+                day: '2-digit',
+                month: 'short',
+              })}
+            </span>
           </div>
-          <h3 className="text-base font-extrabold text-zinc-100">{ride.title}</h3>
+
+          <h3
+            className={`truncate font-extrabold ${
+              isFeatured ? 'text-base text-white' : 'text-sm text-zinc-100'
+            }`}
+          >
+            {ride.title}
+          </h3>
+
+          <p className="mt-0.5 truncate text-xs text-zinc-400">
+            {ride.origin_name} → {ride.destination_name} • Por{' '}
+            <span className="font-semibold text-zinc-300">{creatorName}</span>
+          </p>
         </div>
 
-        {canPlanRides && (
-          <button
-            type="button"
-            onClick={() => onRequestDelete(ride)}
-            title="Eliminar rodada"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-400 active:text-rose-400"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        )}
-      </div>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-zinc-950/80 text-zinc-400">
+          {isExpanded ? (
+            <ChevronUp className="h-4 w-4 text-amber-400" />
+          ) : (
+            <ChevronDown className="h-4 w-4" />
+          )}
+        </span>
+      </button>
+
+      {/* Cuerpo desplegable del acordeón */}
+      {isExpanded && (
+        <div className="space-y-3.5 border-t border-zinc-800/80 p-4">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-300">
+                {baseKm.toLocaleString('es-VE')} km base
+                {ride.is_round_trip ? ' (Ida/Vuelta)' : ''}
+              </span>
+              {optionalKm > 0 && (
+                <span className="rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-300">
+                  +{optionalKm.toLocaleString('es-VE')} km opc. (Total:{' '}
+                  {totalFullKm.toLocaleString('es-VE')} km)
+                </span>
+              )}
+              {ride.estimated_duration_min && (
+                <span className="text-[11px] font-semibold text-zinc-400">
+                  • {formatDuration(ride.estimated_duration_min)}
+                </span>
+              )}
+            </div>
+
+            {canPlanRides && (
+              <button
+                type="button"
+                onClick={() => onRequestDelete(ride)}
+                title="Eliminar rodada"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-400 active:text-rose-400"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+          </div>
 
       {ride.description && (
         <p className="whitespace-pre-line text-xs leading-relaxed text-zinc-300">
@@ -676,6 +736,8 @@ export function RideCard({
               ))}
             </ul>
           )}
+        </div>
+      )}
         </div>
       )}
     </article>

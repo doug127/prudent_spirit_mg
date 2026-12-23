@@ -64,13 +64,20 @@ export function useRideController() {
 
   const filteredRides = useMemo(() => {
     if (tabFilter === 'upcoming') {
-      return rides.filter(
-        (r) => r.status === 'scheduled' || r.status === 'in_progress'
-      );
+      return [...rides]
+        .filter((r) => r.status === 'scheduled' || r.status === 'in_progress')
+        .sort((a, b) => {
+          if (a.status !== b.status) {
+            return a.status === 'in_progress' ? -1 : 1;
+          }
+          return new Date(a.meetup_at).getTime() - new Date(b.meetup_at).getTime();
+        });
     }
     return [...rides]
       .filter((r) => r.status === 'completed' || r.status === 'cancelled')
-      .reverse();
+      .sort(
+        (a, b) => new Date(b.meetup_at).getTime() - new Date(a.meetup_at).getTime()
+      );
   }, [rides, tabFilter]);
 
   const computeDraftRoute = useCallback(

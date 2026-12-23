@@ -74,6 +74,10 @@ export function OsmRouteMap({
     layerGroupRef.current = group;
     mapRef.current = map;
 
+    requestAnimationFrame(() => {
+      map.invalidateSize();
+    });
+
     map.on('click', (ev: L.LeafletMouseEvent) => {
       if (tapCallbackRef.current) {
         tapCallbackRef.current(

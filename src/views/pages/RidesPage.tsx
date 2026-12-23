@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Plus,
   X,
@@ -72,6 +72,31 @@ export function RidesPage() {
   const [waypointIndexToDelete, setWaypointIndexToDelete] = useState<number | null>(
     null
   );
+
+  // Acordeón de rodadas (tanto en Próximas como en Historial): solo la primera arranca abierta y resaltada
+  const featuredRideId = rides[0]?.id ?? null;
+  const [expandedRidesMap, setExpandedRidesMap] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!featuredRideId) return;
+    setExpandedRidesMap((prev) => {
+      if (featuredRideId in prev) return prev;
+      return { [featuredRideId]: true };
+    });
+  }, [featuredRideId, tabFilter]);
+
+  function isRideExpanded(rideId: string, index: number): boolean {
+    if (rideId in expandedRidesMap) return expandedRidesMap[rideId];
+    return index === 0;
+  }
+
+  function handleToggleRideExpand(rideId: string, index: number) {
+    const current = isRideExpanded(rideId, index);
+    setExpandedRidesMap((prev) => ({
+      ...prev,
+      [rideId]: !current,
+    }));
+  }
 
   function invalidateCalculated() {
     setCalculatedBundle(null);
@@ -177,6 +202,7 @@ export function RidesPage() {
       setIsRoundTrip(false);
       setCalculatedBundle(null);
       setShowPlanner(false);
+      setExpandedRidesMap({});
     }
   }
 
@@ -586,7 +612,10 @@ export function RidesPage() {
       <div className="grid grid-cols-2 gap-1 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-1">
         <button
           type="button"
-          onClick={() => setTabFilter('upcoming')}
+          onClick={() => {
+            setTabFilter('upcoming');
+            setExpandedRidesMap({});
+          }}
           className={`min-h-[40px] rounded-xl text-xs font-bold ${
             tabFilter === 'upcoming'
               ? 'bg-amber-500 text-zinc-950'
@@ -597,7 +626,10 @@ export function RidesPage() {
         </button>
         <button
           type="button"
-          onClick={() => setTabFilter('history')}
+          onClick={() => {
+            setTabFilter('history');
+            setExpandedRidesMap({});
+          }}
           className={`min-h-[40px] rounded-xl text-xs font-bold ${
             tabFilter === 'history'
               ? 'bg-amber-500 text-zinc-950'
@@ -625,11 +657,14 @@ export function RidesPage() {
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {rides.map((ride) => (
+        <div className="space-y-2.5">
+          {rides.map((ride, index) => (
             <RideCard
               key={ride.id}
               ride={ride}
+              isFeatured={index === 0}
+              isExpanded={isRideExpanded(ride.id, index)}
+              onToggleExpand={() => handleToggleRideExpand(ride.id, index)}
               currentUserId={currentUserId}
               myMotorcycles={myMotorcycles}
               canPlanRides={canPlanRides}
@@ -637,7 +672,10 @@ export function RidesPage() {
               updatingItinerary={updatingItineraryRideId === ride.id}
               onRsvp={(payload) => void submitRsvp(payload)}
               onAppendPoint={(payload) => addPointToExistingRide(payload)}
-              onStatusChange={(id, st) => void changeRideStatus(id, st)}
+              onStatusChange={(id, st) => {
+                setExpandedRidesMap({});
+                void changeRideStatus(id, st);
+              }}
               onRequestDelete={(target) => setRideToDelete(target)}
               onError={setError}
             />
