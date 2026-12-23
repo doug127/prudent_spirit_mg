@@ -13,6 +13,7 @@ import {
   Fingerprint,
   Bell,
   BellOff,
+  BellRing,
   Smartphone,
 } from 'lucide-react';
 import { useAuthController } from '../../controllers/AuthContext';
@@ -489,6 +490,20 @@ export function ProfilePage() {
             </>
           )}
         </button>
+
+        {isSuperAdmin && (
+          <button
+            type="button"
+            disabled={push.busy || push.loading}
+            onClick={() => void push.sendTestPush()}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 text-xs font-extrabold text-rose-200 active:bg-rose-500/25 disabled:opacity-50"
+          >
+            <BellRing className="h-4 w-4 text-rose-300" />
+            {push.busy
+              ? 'Enviando prueba...'
+              : 'Enviar Notificación de Prueba (Superadmin)'}
+          </button>
+        )}
 
         {push.deviceCount > 0 && (
           <p className="text-center text-[11px] text-zinc-500">
