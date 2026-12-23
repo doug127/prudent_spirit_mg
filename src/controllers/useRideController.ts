@@ -3,8 +3,8 @@ import { rideModel, type DraftWaypointInput } from '../models/rideModel';
 import { userModel } from '../models/userModel';
 import { PERMISSION_CODES } from '../models/permissionModel';
 import {
-  calculateOsmRoute,
-  type CalculatedOsmRoute,
+  calculateItineraryRoutes,
+  type CalculatedItineraryBundle,
   type GeoLocationOption,
 } from '../services/osmRoutingService';
 import {
@@ -14,9 +14,16 @@ import {
 } from '../services/errorService';
 import { validateRideFields } from '../services/validationService';
 import { useAuthController } from './AuthContext';
-import type { Motorcycle, RideItem, RideStatus, RsvpStatus } from '../models/types';
+import type {
+  Motorcycle,
+  RideItem,
+  RideStatus,
+  RsvpStatus,
+  WaypointStopType,
+} from '../models/types';
 
 export type RideTabFilter = 'upcoming' | 'history';
+export type AppendPlacementMode = 'before_destination' | 'extend_destination';
 
 export function useRideController() {
   const { profile, hasPermission } = useAuthController();
@@ -26,6 +33,9 @@ export function useRideController() {
   const [loading, setLoading] = useState(true);
   const [calculatingRoute, setCalculatingRoute] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [updatingItineraryRideId, setUpdatingItineraryRideId] = useState<string | null>(
+    null
+  );
   const [rsvpBusyRideId, setRsvpBusyRideId] = useState<string | null>(null);
   const [error, setError] = useState<AppError | null>(null);
 
@@ -69,11 +79,11 @@ export function useRideController() {
       waypoints: DraftWaypointInput[];
       destination: GeoLocationOption | null;
       isRoundTrip: boolean;
-    }): Promise<CalculatedOsmRoute | null> => {
+    }): Promise<CalculatedItineraryBundle | null> => {
       if (!params.origin || !params.destination) {
         setError(
           createValidationError(
-            'Selecciona primero el punto de encuentro y el destino final.',
+            'Selecciona primero el punto de encuentro inicial y el punto de cierre/destino.',
             'Rides.computeRoute'
           )
         );
@@ -83,12 +93,12 @@ export function useRideController() {
       setCalculatingRoute(true);
       setError(null);
       try {
-        const points = [
-          { lat: params.origin.lat, lng: params.origin.lng },
-          ...params.waypoints.map((w) => ({ lat: w.lat, lng: w.lng })),
-          { lat: params.destination.lat, lng: params.destination.lng },
-        ];
-        return await calculateOsmRoute(points, params.isRoundTrip);
+        return await calculateItineraryRoutes({
+          origin: { lat: params.origin.lat, lng: params.origin.lng },
+          waypoints: params.waypoints,
+          destination: { lat: params.destination.lat, lng: params.destination.lng },
+          isRoundTrip: params.isRoundTrip,
+        });
       } catch (err) {
         setError(normalizeError(err, 'Rides.computeRoute'));
         return null;
@@ -109,7 +119,7 @@ export function useRideController() {
       waypoints: DraftWaypointInput[];
       destination: GeoLocationOption | null;
       isRoundTrip: boolean;
-      calculatedRoute: CalculatedOsmRoute | null;
+      calculatedBundle: CalculatedItineraryBundle | null;
     }): Promise<boolean> => {
       if (!profile?.id || !canPlanRides) return false;
       setSaving(true);
@@ -128,20 +138,19 @@ export function useRideController() {
 
         if (!params.origin || !params.destination) {
           throw createValidationError(
-            'Debes definir el punto de encuentro y el destino en el mapa.',
+            'Debes definir el punto de encuentro y el cierre/destino en el mapa.',
             'Rides.create'
           );
         }
 
-        let route = params.calculatedRoute;
-        if (!route) {
-          const points = [
-            { lat: params.origin.lat, lng: params.origin.lng },
-            ...params.waypoints.map((w) => ({ lat: w.lat, lng: w.lng })),
-            { lat: params.destination.lat, lng: params.destination.lng },
-          ];
-          route = await calculateOsmRoute(points, params.isRoundTrip);
-        }
+        const bundle =
+          params.calculatedBundle ??
+          (await calculateItineraryRoutes({
+            origin: { lat: params.origin.lat, lng: params.origin.lng },
+            waypoints: params.waypoints,
+            destination: { lat: params.destination.lat, lng: params.destination.lng },
+            isRoundTrip: params.isRoundTrip,
+          }));
 
         await rideModel.createRide({
           creatorId: profile.id,
@@ -155,10 +164,12 @@ export function useRideController() {
           destinationName: params.destination.shortName,
           destinationLat: params.destination.lat,
           destinationLng: params.destination.lng,
-          estimatedDistanceKm: route.distanceKm,
-          estimatedDurationMin: route.durationMin,
+          estimatedDistanceKm: bundle.baseRoute.distanceKm,
+          optionalDistanceKm: bundle.optionalDistanceKm,
+          estimatedDurationMin: bundle.fullRoute.durationMin,
           isRoundTrip: params.isRoundTrip,
-          routePolyline: route.encodedPolyline,
+          routePolyline: bundle.baseRoute.encodedPolyline,
+          fullRoutePolyline: bundle.fullRoute.encodedPolyline,
           waypoints: params.waypoints,
         });
 
@@ -174,12 +185,154 @@ export function useRideController() {
     [profile?.id, canPlanRides, loadData]
   );
 
+  // Agregar nuevos tramos o salidas opcionales/obligatorias durante una rodada existente
+  const addPointToExistingRide = useCallback(
+    async (params: {
+      ride: RideItem;
+      location: GeoLocationOption;
+      stopType: WaypointStopType;
+      isOptional: boolean;
+      returnToAnchorAfter: boolean;
+      placementMode: AppendPlacementMode;
+    }): Promise<boolean> => {
+      if (!profile?.id || !canPlanRides) return false;
+      setUpdatingItineraryRideId(params.ride.id);
+      setError(null);
+
+      try {
+        const existingWaypoints: DraftWaypointInput[] = params.ride.waypoints.map(
+          (w) => ({
+            name: w.name,
+            stop_type: w.stop_type,
+            is_optional: w.is_optional,
+            lat: Number(w.lat),
+            lng: Number(w.lng),
+          })
+        );
+
+        let nextDestination = {
+          name: params.ride.destination_name,
+          lat: Number(params.ride.destination_lat),
+          lng: Number(params.ride.destination_lng),
+        };
+
+        let nextWaypoints: DraftWaypointInput[] = [];
+
+        if (params.placementMode === 'extend_destination' && !params.isOptional) {
+          // El destino actual pasa a ser un punto del itinerario (ej. Hotel), y el nuevo punto pasa al cierre
+          const previousAnchor: DraftWaypointInput = {
+            name: nextDestination.name,
+            stop_type: 'destination_leg',
+            is_optional: false,
+            lat: nextDestination.lat,
+            lng: nextDestination.lng,
+          };
+
+          if (params.returnToAnchorAfter) {
+            // Hotel -> Nuevo Punto Turístico -> Retorno al Hotel (el Hotel queda como cierre actual)
+            nextWaypoints = [
+              ...existingWaypoints,
+              previousAnchor,
+              {
+                name: params.location.shortName,
+                stop_type: params.stopType,
+                is_optional: false,
+                lat: params.location.lat,
+                lng: params.location.lng,
+              },
+            ];
+            nextDestination = {
+              name: `Retorno: ${previousAnchor.name}`,
+              lat: previousAnchor.lat,
+              lng: previousAnchor.lng,
+            };
+          } else {
+            nextWaypoints = [...existingWaypoints, previousAnchor];
+            nextDestination = {
+              name: params.location.shortName,
+              lat: params.location.lat,
+              lng: params.location.lng,
+            };
+          }
+        } else {
+          // Insertar antes del destino/cierre final (soporta obligatorios y opcionales + retorno al punto previo)
+          const anchorBefore =
+            existingWaypoints.length > 0
+              ? existingWaypoints[existingWaypoints.length - 1]
+              : {
+                  name: params.ride.origin_name,
+                  lat: Number(params.ride.origin_lat),
+                  lng: Number(params.ride.origin_lng),
+                };
+
+          nextWaypoints = [
+            ...existingWaypoints,
+            {
+              name: params.location.shortName,
+              stop_type: params.stopType,
+              is_optional: params.isOptional,
+              lat: params.location.lat,
+              lng: params.location.lng,
+            },
+          ];
+
+          if (params.returnToAnchorAfter) {
+            nextWaypoints.push({
+              name: `Retorno a ${anchorBefore.name}`,
+              stop_type: 'return_point',
+              is_optional: params.isOptional,
+              lat: anchorBefore.lat,
+              lng: anchorBefore.lng,
+            });
+          }
+        }
+
+        const bundle = await calculateItineraryRoutes({
+          origin: {
+            lat: Number(params.ride.origin_lat),
+            lng: Number(params.ride.origin_lng),
+          },
+          waypoints: nextWaypoints,
+          destination: {
+            lat: nextDestination.lat,
+            lng: nextDestination.lng,
+          },
+          isRoundTrip: params.ride.is_round_trip,
+        });
+
+        await rideModel.replaceRideItinerary({
+          rideId: params.ride.id,
+          actorId: profile.id,
+          destinationName: nextDestination.name,
+          destinationLat: nextDestination.lat,
+          destinationLng: nextDestination.lng,
+          estimatedDistanceKm: bundle.baseRoute.distanceKm,
+          optionalDistanceKm: bundle.optionalDistanceKm,
+          estimatedDurationMin: bundle.fullRoute.durationMin,
+          routePolyline: bundle.baseRoute.encodedPolyline,
+          fullRoutePolyline: bundle.fullRoute.encodedPolyline,
+          waypoints: nextWaypoints,
+        });
+
+        await loadData();
+        return true;
+      } catch (err) {
+        setError(normalizeError(err, 'Rides.appendPoint'));
+        return false;
+      } finally {
+        setUpdatingItineraryRideId(null);
+      }
+    },
+    [profile?.id, canPlanRides, loadData]
+  );
+
   const submitRsvp = useCallback(
     async (params: {
       rideId: string;
       rsvpStatus: RsvpStatus;
       motorcycleId: string | null;
       hasPillion: boolean;
+      completedOptionalWaypointIds?: string[];
     }) => {
       if (!profile?.id) return;
       setRsvpBusyRideId(params.rideId);
@@ -197,6 +350,7 @@ export function useRideController() {
           rsvpStatus: params.rsvpStatus,
           motorcycleId: params.rsvpStatus === 'not_going' ? null : defaultBikeId,
           hasPillion: params.rsvpStatus === 'not_going' ? false : params.hasPillion,
+          completedOptionalWaypointIds: params.completedOptionalWaypointIds,
         });
         await loadData();
       } catch (err) {
@@ -245,12 +399,14 @@ export function useRideController() {
     loading,
     calculatingRoute,
     saving,
+    updatingItineraryRideId,
     rsvpBusyRideId,
     error,
     setError,
     canPlanRides,
     computeDraftRoute,
     publishRide,
+    addPointToExistingRide,
     submitRsvp,
     changeRideStatus,
     deleteRide,

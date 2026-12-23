@@ -20,6 +20,27 @@ export interface CalculatedOsmRoute {
   encodedPolyline: string;
 }
 
+export interface CalculatedItineraryBundle {
+  baseRoute: CalculatedOsmRoute;
+  fullRoute: CalculatedOsmRoute;
+  optionalDistanceKm: number;
+}
+
+function dedupeConsecutiveIdenticalPoints(points: RoutePointInput[]): RoutePointInput[] {
+  const result: RoutePointInput[] = [];
+  for (const pt of points) {
+    const prev = result[result.length - 1];
+    if (
+      !prev ||
+      Math.abs(prev.lat - pt.lat) > 0.00001 ||
+      Math.abs(prev.lng - pt.lng) > 0.00001
+    ) {
+      result.push(pt);
+    }
+  }
+  return result;
+}
+
 export async function searchOsmPlaces(query: string): Promise<GeoLocationOption[]> {
   const clean = query.trim();
   if (clean.length < 3) return [];
@@ -101,7 +122,18 @@ async function calculateViaDirectOsrm(
   points: RoutePointInput[],
   isRoundTrip: boolean
 ): Promise<CalculatedOsmRoute> {
-  const routePoints = isRoundTrip ? [...points, points[0]] : points;
+  const expanded = isRoundTrip ? [...points, points[0]] : points;
+  const routePoints = dedupeConsecutiveIdenticalPoints(expanded);
+
+  if (routePoints.length < 2) {
+    throw new AppError({
+      code: 'VALIDATION_ERROR',
+      message: 'El punto de salida y llegada no pueden ser exactamente el mismo sin paradas intermedias.',
+      context: 'OSM.calculateRoute',
+      rawMessage: 'Identical consecutive points only',
+    });
+  }
+
   const coordString = routePoints.map((p) => `${p.lng},${p.lat}`).join(';');
   const url = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
 
@@ -137,7 +169,7 @@ async function calculateViaDirectOsrm(
   }
 
   const rawCoords = route.geometry.coordinates;
-  const step = Math.max(1, Math.ceil(rawCoords.length / 250));
+  const step = Math.max(1, Math.ceil(rawCoords.length / 280));
   const coordinates: [number, number][] = rawCoords
     .filter((_, idx) => idx === 0 || idx === rawCoords.length - 1 || idx % step === 0)
     .map(([lng, lat]) => [Number(lat.toFixed(5)), Number(lng.toFixed(5))]);
@@ -154,19 +186,19 @@ async function calculateViaDirectOsrm(
 }
 
 export async function calculateOsmRoute(
-  points: RoutePointInput[],
+  rawPoints: RoutePointInput[],
   isRoundTrip: boolean
 ): Promise<CalculatedOsmRoute> {
-  if (points.length < 2) {
+  const points = dedupeConsecutiveIdenticalPoints(rawPoints);
+  if (points.length < 2 && !(points.length === 1 && isRoundTrip)) {
     throw new AppError({
       code: 'VALIDATION_ERROR',
-      message: 'Selecciona al menos el punto de encuentro y el destino.',
+      message: 'Selecciona al menos dos puntos distintos para trazar la carretera.',
       context: 'OSM.calculateRoute',
-      rawMessage: 'Less than 2 points',
+      rawMessage: 'Less than 2 distinct points',
     });
   }
 
-  // 1. Intentar primero vía Edge Function de Supabase (soporta ORS_API_KEY secreta)
   if (supabase) {
     try {
       const { data, error } = await supabase.functions.invoke('calculate-osm-route', {
@@ -187,12 +219,54 @@ export async function calculateOsmRoute(
         };
       }
     } catch {
-      // Si la Edge Function aún no se ha desplegado en local, usar fallback OSRM directo
+      // Fallback directo OSRM
     }
   }
 
-  // 2. Fallback directo OSRM (OpenStreetMap)
   return calculateViaDirectOsrm(points, isRoundTrip);
+}
+
+export async function calculateItineraryRoutes(params: {
+  origin: RoutePointInput;
+  waypoints: Array<RoutePointInput & { is_optional: boolean }>;
+  destination: RoutePointInput;
+  isRoundTrip: boolean;
+}): Promise<CalculatedItineraryBundle> {
+  const mandatoryWaypoints = params.waypoints.filter((w) => !w.is_optional);
+  const hasOptional = params.waypoints.some((w) => w.is_optional);
+
+  const basePoints: RoutePointInput[] = [
+    params.origin,
+    ...mandatoryWaypoints.map((w) => ({ lat: w.lat, lng: w.lng })),
+    params.destination,
+  ];
+
+  const baseRoute = await calculateOsmRoute(basePoints, params.isRoundTrip);
+
+  if (!hasOptional) {
+    return {
+      baseRoute,
+      fullRoute: baseRoute,
+      optionalDistanceKm: 0,
+    };
+  }
+
+  const allPoints: RoutePointInput[] = [
+    params.origin,
+    ...params.waypoints.map((w) => ({ lat: w.lat, lng: w.lng })),
+    params.destination,
+  ];
+
+  const fullRoute = await calculateOsmRoute(allPoints, params.isRoundTrip);
+  const optionalDistanceKm = Number(
+    Math.max(0, fullRoute.distanceKm - baseRoute.distanceKm).toFixed(2)
+  );
+
+  return {
+    baseRoute,
+    fullRoute,
+    optionalDistanceKm,
+  };
 }
 
 export function parseRoutePolyline(polyline: string | null): [number, number][] {

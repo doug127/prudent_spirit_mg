@@ -17,6 +17,7 @@ function requireSupabase() {
 export interface DraftWaypointInput {
   name: string;
   stop_type: WaypointStopType;
+  is_optional: boolean;
   lat: number;
   lng: number;
 }
@@ -46,8 +47,14 @@ export const rideModel = {
 
     return ((data ?? []) as unknown as RideItem[]).map((ride) => ({
       ...ride,
-      waypoints: [...(ride.waypoints ?? [])].sort((a, b) => a.step_order - b.step_order),
-      attendees: ride.attendees ?? [],
+      optional_distance_km: Number(ride.optional_distance_km ?? 0),
+      waypoints: [...(ride.waypoints ?? [])]
+        .map((w) => ({ ...w, is_optional: Boolean(w.is_optional) }))
+        .sort((a, b) => a.step_order - b.step_order),
+      attendees: (ride.attendees ?? []).map((a) => ({
+        ...a,
+        completed_optional_waypoint_ids: a.completed_optional_waypoint_ids ?? [],
+      })),
     }));
   },
 
@@ -64,9 +71,11 @@ export const rideModel = {
     destinationLat: number;
     destinationLng: number;
     estimatedDistanceKm: number;
+    optionalDistanceKm: number;
     estimatedDurationMin: number | null;
     isRoundTrip: boolean;
     routePolyline: string;
+    fullRoutePolyline: string;
     waypoints: DraftWaypointInput[];
   }): Promise<string> {
     const client = requireSupabase();
@@ -86,12 +95,14 @@ export const rideModel = {
         destination_lat: params.destinationLat,
         destination_lng: params.destinationLng,
         estimated_distance_km: params.estimatedDistanceKm,
+        optional_distance_km: params.optionalDistanceKm,
         estimated_duration_min: params.estimatedDurationMin,
         is_round_trip: params.isRoundTrip,
         route_polyline: params.routePolyline,
+        full_route_polyline: params.fullRoutePolyline,
         status: 'scheduled',
       })
-      .select('id, title, estimated_distance_km')
+      .select('id, title, estimated_distance_km, optional_distance_km')
       .single();
 
     if (error) throw error;
@@ -102,6 +113,7 @@ export const rideModel = {
         step_order: index + 1,
         name: wp.name.trim(),
         stop_type: wp.stop_type,
+        is_optional: wp.is_optional,
         lat: wp.lat,
         lng: wp.lng,
       }));
@@ -117,12 +129,77 @@ export const rideModel = {
       targetId: created.id,
       metadata: {
         title: created.title,
-        distance_km: created.estimated_distance_km,
+        base_distance_km: created.estimated_distance_km,
+        optional_distance_km: created.optional_distance_km,
         waypoints_count: params.waypoints.length,
       },
     });
 
     return created.id;
+  },
+
+  async replaceRideItinerary(params: {
+    rideId: string;
+    actorId: string;
+    destinationName: string;
+    destinationLat: number;
+    destinationLng: number;
+    estimatedDistanceKm: number;
+    optionalDistanceKm: number;
+    estimatedDurationMin: number | null;
+    routePolyline: string;
+    fullRoutePolyline: string;
+    waypoints: DraftWaypointInput[];
+  }): Promise<void> {
+    const client = requireSupabase();
+
+    const { error: rideErr } = await client
+      .from('rides')
+      .update({
+        destination_name: params.destinationName,
+        destination_lat: params.destinationLat,
+        destination_lng: params.destinationLng,
+        estimated_distance_km: params.estimatedDistanceKm,
+        optional_distance_km: params.optionalDistanceKm,
+        estimated_duration_min: params.estimatedDurationMin,
+        route_polyline: params.routePolyline,
+        full_route_polyline: params.fullRoutePolyline,
+      })
+      .eq('id', params.rideId);
+
+    if (rideErr) throw rideErr;
+
+    const { error: delErr } = await client
+      .from('ride_waypoints')
+      .delete()
+      .eq('ride_id', params.rideId);
+    if (delErr) throw delErr;
+
+    if (params.waypoints.length > 0) {
+      const wpRows = params.waypoints.map((wp, index) => ({
+        ride_id: params.rideId,
+        step_order: index + 1,
+        name: wp.name.trim(),
+        stop_type: wp.stop_type,
+        is_optional: wp.is_optional,
+        lat: wp.lat,
+        lng: wp.lng,
+      }));
+      const { error: insErr } = await client.from('ride_waypoints').insert(wpRows);
+      if (insErr) throw insErr;
+    }
+
+    await auditModel.logAction({
+      actorId: params.actorId,
+      action: 'ride.itinerary_updated',
+      targetTable: 'rides',
+      targetId: params.rideId,
+      metadata: {
+        base_distance_km: params.estimatedDistanceKm,
+        optional_distance_km: params.optionalDistanceKm,
+        waypoints_count: params.waypoints.length,
+      },
+    });
   },
 
   async updateRideStatus(params: {
@@ -166,6 +243,7 @@ export const rideModel = {
     rsvpStatus: RsvpStatus;
     motorcycleId: string | null;
     hasPillion: boolean;
+    completedOptionalWaypointIds?: string[];
   }): Promise<void> {
     const client = requireSupabase();
     const { error } = await client.from('ride_attendees').upsert(
@@ -175,6 +253,10 @@ export const rideModel = {
         rsvp_status: params.rsvpStatus,
         motorcycle_id: params.motorcycleId,
         has_pillion: params.hasPillion,
+        completed_optional_waypoint_ids:
+          params.rsvpStatus === 'not_going'
+            ? []
+            : params.completedOptionalWaypointIds ?? [],
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'ride_id,user_id' }

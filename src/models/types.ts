@@ -88,7 +88,15 @@ export type MileageStatus = 'pending' | 'approved' | 'rejected';
 export type AnnouncementCategory = 'meeting' | 'trip' | 'official' | 'urgent';
 export type RideStatus = 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
 export type RsvpStatus = 'going' | 'maybe' | 'not_going';
-export type WaypointStopType = 'fuel' | 'regroup' | 'food' | 'checkpoint';
+export type WaypointStopType =
+  | 'destination_leg'
+  | 'hotel'
+  | 'tourism'
+  | 'return_point'
+  | 'fuel'
+  | 'regroup'
+  | 'food'
+  | 'checkpoint';
 
 export interface RideWaypoint {
   id: string;
@@ -96,6 +104,7 @@ export interface RideWaypoint {
   step_order: number;
   name: string;
   stop_type: WaypointStopType;
+  is_optional: boolean;
   lat: number;
   lng: number;
 }
@@ -107,6 +116,7 @@ export interface RideAttendee {
   motorcycle_id: string | null;
   rsvp_status: RsvpStatus;
   has_pillion: boolean;
+  completed_optional_waypoint_ids: string[];
   updated_at: string;
   user?: Pick<
     ProfileWithRank,
@@ -131,9 +141,11 @@ export interface RideItem {
   destination_lat: number;
   destination_lng: number;
   estimated_distance_km: number;
+  optional_distance_km: number;
   estimated_duration_min: number | null;
   is_round_trip: boolean;
   route_polyline: string | null;
+  full_route_polyline: string | null;
   formation_type: FormationType;
   formation_published: boolean;
   status: RideStatus;

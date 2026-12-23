@@ -12,6 +12,12 @@ import {
   ChevronDown,
   ChevronUp,
   Navigation,
+  Hotel,
+  Camera,
+  CornerDownLeft,
+  MapPin,
+  Plus,
+  X,
 } from 'lucide-react';
 import type {
   Motorcycle,
@@ -20,8 +26,14 @@ import type {
   RsvpStatus,
   WaypointStopType,
 } from '../../models/types';
-import { parseRoutePolyline } from '../../services/osmRoutingService';
+import type { AppendPlacementMode } from '../../controllers/useRideController';
+import {
+  parseRoutePolyline,
+  type GeoLocationOption,
+} from '../../services/osmRoutingService';
+import type { AppError } from '../../services/errorService';
 import { OsmRouteMap, type MapMarkerPoint } from './OsmRouteMap';
+import { LocationSearchInput } from './LocationSearchInput';
 import { RankBadge } from './RankBadge';
 
 interface RideCardProps {
@@ -30,14 +42,25 @@ interface RideCardProps {
   myMotorcycles: Motorcycle[];
   canPlanRides: boolean;
   rsvpBusy: boolean;
+  updatingItinerary: boolean;
   onRsvp: (params: {
     rideId: string;
     rsvpStatus: RsvpStatus;
     motorcycleId: string | null;
     hasPillion: boolean;
+    completedOptionalWaypointIds: string[];
   }) => void;
+  onAppendPoint: (params: {
+    ride: RideItem;
+    location: GeoLocationOption;
+    stopType: WaypointStopType;
+    isOptional: boolean;
+    returnToAnchorAfter: boolean;
+    placementMode: AppendPlacementMode;
+  }) => Promise<boolean>;
   onStatusChange: (rideId: string, status: RideStatus) => void;
-  onDelete: (rideId: string) => void;
+  onRequestDelete: (ride: RideItem) => void;
+  onError?: (err: AppError) => void;
 }
 
 const STATUS_STYLE: Record<RideStatus, { label: string; className: string }> = {
@@ -59,7 +82,14 @@ const STATUS_STYLE: Record<RideStatus, { label: string; className: string }> = {
   },
 };
 
-const STOP_LABELS: Record<WaypointStopType, { label: string; icon: typeof Flag }> = {
+export const STOP_LABELS: Record<
+  WaypointStopType,
+  { label: string; icon: typeof Flag }
+> = {
+  hotel: { label: 'Hotel / Hospedaje', icon: Hotel },
+  tourism: { label: 'Punto Turístico', icon: Camera },
+  destination_leg: { label: 'Tramo / Parada', icon: MapPin },
+  return_point: { label: 'Retorno', icon: CornerDownLeft },
   fuel: { label: 'Combustible', icon: Fuel },
   regroup: { label: 'Reagrupe', icon: Users },
   food: { label: 'Comida', icon: Utensils },
@@ -79,11 +109,18 @@ export function RideCard({
   myMotorcycles,
   canPlanRides,
   rsvpBusy,
+  updatingItinerary,
   onRsvp,
+  onAppendPoint,
   onStatusChange,
-  onDelete,
+  onRequestDelete,
+  onError,
 }: RideCardProps) {
   const myAttendance = ride.attendees.find((a) => a.user_id === currentUserId) ?? null;
+  const optionalWaypoints = useMemo(
+    () => ride.waypoints.filter((w) => w.is_optional),
+    [ride.waypoints]
+  );
 
   const [selectedBikeId, setSelectedBikeId] = useState<string>(
     () =>
@@ -95,19 +132,39 @@ export function RideCard({
   const [hasPillion, setHasPillion] = useState<boolean>(
     () => myAttendance?.has_pillion ?? false
   );
+  const [selectedOptionalIds, setSelectedOptionalIds] = useState<string[]>(
+    () => myAttendance?.completed_optional_waypoint_ids ?? []
+  );
+
   const [showMap, setShowMap] = useState<boolean>(true);
   const [showRoster, setShowRoster] = useState<boolean>(false);
+
+  // Estado para agregar nuevo punto/salida sobre la marcha (ej. desde el hotel)
+  const [showAddPoint, setShowAddPoint] = useState<boolean>(false);
+  const [newPointLoc, setNewPointLoc] = useState<GeoLocationOption | null>(null);
+  const [newPointType, setNewPointType] = useState<WaypointStopType>('tourism');
+  const [newPointOptional, setNewPointOptional] = useState<boolean>(false);
+  const [newPointReturnAfter, setNewPointReturnAfter] = useState<boolean>(true);
+  const [placementMode, setPlacementMode] =
+    useState<AppendPlacementMode>('before_destination');
 
   const goingList = ride.attendees.filter((a) => a.rsvp_status === 'going');
   const maybeList = ride.attendees.filter((a) => a.rsvp_status === 'maybe');
 
-  const polyline = useMemo(
+  const basePolyline = useMemo(
     () => parseRoutePolyline(ride.route_polyline),
     [ride.route_polyline]
   );
+  const fullPolyline = useMemo(
+    () =>
+      ride.optional_distance_km > 0
+        ? parseRoutePolyline(ride.full_route_polyline)
+        : [],
+    [ride.full_route_polyline, ride.optional_distance_km]
+  );
 
   const markers = useMemo<MapMarkerPoint[]>(() => {
-    const list: MapMarkerPoint[] = [
+    return [
       {
         lat: Number(ride.origin_lat),
         lng: Number(ride.origin_lng),
@@ -117,22 +174,56 @@ export function RideCard({
       ...ride.waypoints.map((w) => ({
         lat: Number(w.lat),
         lng: Number(w.lng),
-        label: `Parada #${w.step_order}: ${w.name}`,
+        label: `${w.is_optional ? '[Opcional] ' : ''}#${w.step_order}: ${w.name}`,
         kind: 'waypoint' as const,
         order: w.step_order,
+        isOptional: w.is_optional,
       })),
       {
         lat: Number(ride.destination_lat),
         lng: Number(ride.destination_lng),
-        label: `Destino: ${ride.destination_name}`,
+        label: `Cierre / Destino: ${ride.destination_name}`,
         kind: 'destination',
       },
     ];
-    return list;
   }, [ride]);
 
   const statusMeta = STATUS_STYLE[ride.status];
-  const isEditableRsvp = ride.status === 'scheduled' || ride.status === 'in_progress';
+  const isEditableRide = ride.status === 'scheduled' || ride.status === 'in_progress';
+  const baseKm = Number(ride.estimated_distance_km);
+  const optionalKm = Number(ride.optional_distance_km ?? 0);
+  const totalFullKm = Number((baseKm + optionalKm).toFixed(2));
+
+  // Km estimados personales según las paradas opcionales marcadas por el motociclista
+  const myEstimatedKm = useMemo(() => {
+    if (optionalWaypoints.length === 0 || optionalKm <= 0) return baseKm;
+    const ratio = selectedOptionalIds.length / optionalWaypoints.length;
+    return Number((baseKm + optionalKm * ratio).toFixed(2));
+  }, [baseKm, optionalKm, optionalWaypoints.length, selectedOptionalIds.length]);
+
+  function toggleOptionalSelection(waypointId: string) {
+    setSelectedOptionalIds((prev) =>
+      prev.includes(waypointId)
+        ? prev.filter((id) => id !== waypointId)
+        : [...prev, waypointId]
+    );
+  }
+
+  async function handleSaveNewPoint() {
+    if (!newPointLoc) return;
+    const ok = await onAppendPoint({
+      ride,
+      location: newPointLoc,
+      stopType: newPointType,
+      isOptional: newPointOptional,
+      returnToAnchorAfter: newPointReturnAfter,
+      placementMode,
+    });
+    if (ok) {
+      setNewPointLoc(null);
+      setShowAddPoint(false);
+    }
+  }
 
   return (
     <article className="space-y-3.5 rounded-2xl border border-zinc-800/90 bg-zinc-900/75 p-4">
@@ -145,9 +236,15 @@ export function RideCard({
               {statusMeta.label}
             </span>
             <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-300">
-              {Number(ride.estimated_distance_km).toLocaleString('es-VE')} km{' '}
-              {ride.is_round_trip ? '(Ida y vuelta)' : '(Solo ida)'}
+              {baseKm.toLocaleString('es-VE')} km base
+              {ride.is_round_trip ? ' (Ida/Vuelta)' : ''}
             </span>
+            {optionalKm > 0 && (
+              <span className="rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-300">
+                +{optionalKm.toLocaleString('es-VE')} km opc. (Total:{' '}
+                {totalFullKm.toLocaleString('es-VE')} km)
+              </span>
+            )}
             {ride.estimated_duration_min && (
               <span className="text-[11px] font-semibold text-zinc-400">
                 • {formatDuration(ride.estimated_duration_min)}
@@ -160,7 +257,7 @@ export function RideCard({
         {canPlanRides && (
           <button
             type="button"
-            onClick={() => onDelete(ride.id)}
+            onClick={() => onRequestDelete(ride)}
             title="Eliminar rodada"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-400 active:text-rose-400"
           >
@@ -205,58 +302,212 @@ export function RideCard({
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs">
-          <span className="inline-flex items-center gap-1.5 font-bold text-zinc-300">
-            <Navigation className="h-3.5 w-3.5 text-amber-400" />
-            {ride.origin_name} → {ride.destination_name}
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="inline-flex min-w-0 items-center gap-1.5 font-bold text-zinc-300">
+            <Navigation className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <span className="truncate">
+              {ride.origin_name} → {ride.destination_name}
+            </span>
           </span>
           <button
             type="button"
             onClick={() => setShowMap((v) => !v)}
-            className="text-[11px] font-bold text-amber-400"
+            className="shrink-0 text-[11px] font-bold text-amber-400"
           >
             {showMap ? 'Ocultar mapa' : 'Ver mapa'}
           </button>
         </div>
 
         {showMap && (
-          <OsmRouteMap markers={markers} polyline={polyline} heightClass="h-52" />
+          <OsmRouteMap
+            markers={markers}
+            polyline={basePolyline}
+            secondaryPolyline={fullPolyline}
+            heightClass="h-56"
+          />
         )}
 
-        {ride.waypoints.length > 0 && (
-          <ul className="space-y-1 rounded-xl border border-zinc-800 bg-zinc-950/70 p-2.5 text-xs">
+        {/* Itinerario paso a paso */}
+        <div className="space-y-1.5 rounded-xl border border-zinc-800 bg-zinc-950/75 p-3 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-extrabold tracking-wide text-zinc-400 uppercase">
+              Itinerario del Viaje ({ride.waypoints.length + 2} puntos)
+            </span>
+            {canPlanRides && isEditableRide && (
+              <button
+                type="button"
+                onClick={() => setShowAddPoint((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 px-2 py-1 text-[11px] font-extrabold text-amber-300"
+              >
+                {showAddPoint ? (
+                  <>
+                    <X className="h-3 w-3" /> Cerrar
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-3 w-3" /> Agregar Tramo / Salida
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+
+          <ul className="space-y-1.5 pt-1">
+            <li className="flex items-center gap-2 text-zinc-200">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-black text-zinc-950">
+                A
+              </span>
+              <span className="truncate">
+                <strong>Salida:</strong> {ride.origin_name}
+              </span>
+            </li>
+
             {ride.waypoints.map((wp) => {
               const stopMeta = STOP_LABELS[wp.stop_type] ?? STOP_LABELS.checkpoint;
               const StopIcon = stopMeta.icon;
               return (
                 <li key={wp.id} className="flex items-center gap-2 text-zinc-300">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-500 text-[10px] font-black text-zinc-950">
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-zinc-950 ${
+                      wp.is_optional ? 'bg-sky-400' : 'bg-amber-500'
+                    }`}
+                  >
                     {wp.step_order}
                   </span>
-                  <StopIcon className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                  <span className="truncate">
+                  <StopIcon
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      wp.is_optional ? 'text-sky-400' : 'text-amber-400'
+                    }`}
+                  />
+                  <span className="min-w-0 flex-1 truncate">
                     <strong>{stopMeta.label}:</strong> {wp.name}
                   </span>
+                  {wp.is_optional && (
+                    <span className="shrink-0 rounded-md border border-sky-500/40 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">
+                      Opcional
+                    </span>
+                  )}
                 </li>
               );
             })}
+
+            <li className="flex items-center gap-2 text-zinc-200">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-500 text-[10px] font-black text-white">
+                B
+              </span>
+              <span className="truncate">
+                <strong>Cierre / Llegada:</strong> {ride.destination_name}
+                {ride.is_round_trip ? ' (+ Retorno a Salida A)' : ''}
+              </span>
+            </li>
           </ul>
+        </div>
+
+        {/* Panel en vivo para sumar salidas desde el hotel / puntos opcionales */}
+        {canPlanRides && isEditableRide && showAddPoint && (
+          <div className="space-y-2.5 rounded-xl border border-amber-500/40 bg-zinc-950 p-3 text-xs">
+            <p className="font-extrabold text-amber-300">
+              Sumar Nuevo Punto o Salida al Itinerario
+            </p>
+
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={newPointType}
+                onChange={(e) => setNewPointType(e.target.value as WaypointStopType)}
+                className="min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 text-xs font-bold text-zinc-100"
+              >
+                <option value="tourism">Punto Turístico</option>
+                <option value="hotel">Hotel / Hospedaje</option>
+                <option value="destination_leg">Tramo / Destino</option>
+                <option value="food">Comida</option>
+                <option value="fuel">Combustible</option>
+                <option value="regroup">Reagrupe</option>
+                <option value="checkpoint">Control</option>
+              </select>
+
+              <select
+                value={placementMode}
+                onChange={(e) =>
+                  setPlacementMode(e.target.value as AppendPlacementMode)
+                }
+                disabled={newPointOptional}
+                className="min-h-[40px] rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 text-xs font-bold text-zinc-100 disabled:opacity-50"
+              >
+                <option value="before_destination">Antes del cierre (B)</option>
+                <option value="extend_destination">Extender cierre (B)</option>
+              </select>
+            </div>
+
+            <LocationSearchInput
+              label="Ubicación del nuevo punto"
+              placeholder="Ej. Mirador, Playa, Hotel, Laguna..."
+              value={newPointLoc}
+              onSelect={setNewPointLoc}
+              onError={onError}
+            />
+
+            <div className="flex flex-col gap-2 pt-0.5">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-zinc-300">
+                <input
+                  type="checkbox"
+                  checked={newPointOptional}
+                  onChange={(e) => {
+                    setNewPointOptional(e.target.checked);
+                    if (e.target.checked) setPlacementMode('before_destination');
+                  }}
+                  className="accent-sky-400"
+                />
+                <span>
+                  Es una <strong>parada / salida opcional</strong> (suma km extra a quien
+                  la ruede)
+                </span>
+              </label>
+
+              <label className="inline-flex cursor-pointer items-center gap-2 text-zinc-300">
+                <input
+                  type="checkbox"
+                  checked={newPointReturnAfter}
+                  onChange={(e) => setNewPointReturnAfter(e.target.checked)}
+                  className="accent-amber-500"
+                />
+                <span>
+                  Incluir <strong>retorno al punto anterior</strong> (ej. Hotel → Paseo →
+                  Hotel)
+                </span>
+              </label>
+            </div>
+
+            <button
+              type="button"
+              disabled={!newPointLoc || updatingItinerary}
+              onClick={() => void handleSaveNewPoint()}
+              className="min-h-[42px] w-full rounded-xl bg-amber-500 text-xs font-extrabold text-zinc-950 disabled:opacity-50"
+            >
+              {updatingItinerary
+                ? 'Recalculando km en OpenStreetMap...'
+                : 'Guardar Punto y Recalcular Kilómetros'}
+            </button>
+          </div>
         )}
       </div>
 
-      {isEditableRsvp && (
+      {isEditableRide && (
         <div className="space-y-2.5 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-zinc-200">
               Confirmar Asistencia (RSVP)
             </span>
-            {myMotorcycles.length === 0 && (
+            {myMotorcycles.length === 0 ? (
               <Link
                 to="/profile"
                 className="text-[11px] font-bold text-amber-400 underline"
               >
                 + Registrar mi moto
               </Link>
+            ) : (
+              <span className="text-[11px] font-extrabold text-amber-300">
+                Tu ruta: {myEstimatedKm.toLocaleString('es-VE')} km
+              </span>
             )}
           </div>
 
@@ -287,6 +538,30 @@ export function RideCard({
             </div>
           )}
 
+          {optionalWaypoints.length > 0 && (
+            <div className="space-y-1.5 rounded-xl border border-sky-500/25 bg-sky-500/5 p-2.5 text-xs">
+              <p className="text-[11px] font-bold text-sky-300">
+                Salidas / paradas opcionales que también rodaré:
+              </p>
+              {optionalWaypoints
+                .filter((w) => w.stop_type !== 'return_point')
+                .map((optWp) => (
+                  <label
+                    key={optWp.id}
+                    className="flex cursor-pointer items-center gap-2 text-zinc-200"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedOptionalIds.includes(optWp.id)}
+                      onChange={() => toggleOptionalSelection(optWp.id)}
+                      className="accent-sky-400"
+                    />
+                    <span className="truncate">{optWp.name}</span>
+                  </label>
+                ))}
+            </div>
+          )}
+
           <div className="grid grid-cols-3 gap-1.5">
             {(
               [
@@ -307,6 +582,7 @@ export function RideCard({
                       rsvpStatus: opt.code,
                       motorcycleId: selectedBikeId || null,
                       hasPillion,
+                      completedOptionalWaypointIds: selectedOptionalIds,
                     })
                   }
                   className={`min-h-[42px] rounded-xl text-xs font-extrabold transition disabled:opacity-50 ${
@@ -385,6 +661,9 @@ export function RideCard({
                           }`
                         : 'Sin moto especificada'}
                       {att.has_pillion ? ' • +Copiloto' : ''}
+                      {att.completed_optional_waypoint_ids.length > 0
+                        ? ` • +${att.completed_optional_waypoint_ids.length} opc.`
+                        : ''}
                     </p>
                   </div>
                   {att.user && (

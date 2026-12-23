@@ -7,11 +7,13 @@ export interface MapMarkerPoint {
   label: string;
   kind: 'origin' | 'waypoint' | 'destination';
   order?: number;
+  isOptional?: boolean;
 }
 
 interface OsmRouteMapProps {
   markers: MapMarkerPoint[];
   polyline?: [number, number][];
+  secondaryPolyline?: [number, number][];
   heightClass?: string;
   onMapTap?: (lat: number, lng: number) => void;
 }
@@ -22,7 +24,9 @@ function buildBadgeIcon(marker: MapMarkerPoint): L.DivIcon {
       ? '#10b981'
       : marker.kind === 'destination'
         ? '#ef4444'
-        : '#f59e0b';
+        : marker.isOptional
+          ? '#38bdf8'
+          : '#f59e0b';
   const shortText =
     marker.kind === 'origin'
       ? 'A'
@@ -41,6 +45,7 @@ function buildBadgeIcon(marker: MapMarkerPoint): L.DivIcon {
 export function OsmRouteMap({
   markers,
   polyline = [],
+  secondaryPolyline = [],
   heightClass = 'h-56',
   onMapTap,
 }: OsmRouteMapProps) {
@@ -53,7 +58,6 @@ export function OsmRouteMap({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    // Centro inicial en Venezuela por defecto
     const map = L.map(containerRef.current, {
       center: [10.4806, -66.9036],
       zoom: 6,
@@ -94,6 +98,21 @@ export function OsmRouteMap({
     group.clearLayers();
     const boundsPoints: [number, number][] = [];
 
+    // Polilínea secundaria punteada (tramos/paradas opcionales)
+    if (secondaryPolyline.length >= 2) {
+      L.polyline(secondaryPolyline, {
+        color: '#38bdf8',
+        weight: 4,
+        opacity: 0.85,
+        dashArray: '6, 8',
+      }).addTo(group);
+
+      for (const pt of secondaryPolyline) {
+        boundsPoints.push(pt);
+      }
+    }
+
+    // Polilínea principal oficial (ámbar)
     if (polyline.length >= 2) {
       L.polyline(polyline, {
         color: '#09090b',
@@ -131,7 +150,7 @@ export function OsmRouteMap({
         maxZoom: 15,
       });
     }
-  }, [markers, polyline]);
+  }, [markers, polyline, secondaryPolyline]);
 
   return (
     <div
