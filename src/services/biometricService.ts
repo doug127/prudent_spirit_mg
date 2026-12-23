@@ -1,6 +1,7 @@
 import { AppError } from './errorService';
 
-const STORAGE_KEY = 'psmg_biometric_binding_v1';
+const STORAGE_KEY = 'psmg_biometric_binding_v2';
+const LEGACY_STORAGE_KEY = 'psmg_biometric_binding_v1';
 const LOCK_KEY = 'psmg_biometric_locked_v1';
 
 export interface BiometricBindingMeta {
@@ -10,10 +11,6 @@ export interface BiometricBindingMeta {
   displayName: string;
   deviceLabel: string;
   enabledAt: string;
-}
-
-interface StoredBiometricBinding extends BiometricBindingMeta {
-  refreshToken: string;
 }
 
 function bufferToBase64Url(buffer: ArrayBuffer): string {
@@ -53,12 +50,13 @@ function detectDeviceLabel(): string {
   return 'Dispositivo con Biometría';
 }
 
-function readStored(): StoredBiometricBinding | null {
+function readStored(): BiometricBindingMeta | null {
   if (typeof localStorage === 'undefined') return null;
   try {
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as StoredBiometricBinding;
+    return JSON.parse(raw) as BiometricBindingMeta;
   } catch {
     return null;
   }
@@ -80,23 +78,13 @@ export async function isBiometricSupported(): Promise<boolean> {
 }
 
 export function getStoredBiometricMeta(): BiometricBindingMeta | null {
-  const stored = readStored();
-  if (!stored) return null;
-  return {
-    credentialId: stored.credentialId,
-    userId: stored.userId,
-    email: stored.email,
-    displayName: stored.displayName,
-    deviceLabel: stored.deviceLabel,
-    enabledAt: stored.enabledAt,
-  };
+  return readStored();
 }
 
 export async function enrollBiometricOnDevice(params: {
   userId: string;
   email: string;
   displayName: string;
-  refreshToken: string;
 }): Promise<BiometricBindingMeta> {
   const supported = await isBiometricSupported();
   if (!supported) {
@@ -148,19 +136,18 @@ export async function enrollBiometricOnDevice(params: {
       });
     }
 
-    const credentialId = bufferToBase64Url(credential.rawId);
-    const binding: StoredBiometricBinding = {
-      credentialId,
+    const meta: BiometricBindingMeta = {
+      credentialId: bufferToBase64Url(credential.rawId),
       userId: params.userId,
       email: params.email,
       displayName: params.displayName,
       deviceLabel,
       enabledAt: new Date().toISOString(),
-      refreshToken: params.refreshToken,
     };
 
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(binding));
-    return getStoredBiometricMeta() as BiometricBindingMeta;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(meta));
+    setBiometricLocked(false);
+    return meta;
   } catch (err) {
     if (err instanceof AppError) throw err;
     const rawMsg = err instanceof Error ? err.message : String(err);
@@ -174,10 +161,7 @@ export async function enrollBiometricOnDevice(params: {
   }
 }
 
-export async function verifyBiometricOnDevice(): Promise<{
-  credentialId: string;
-  refreshToken: string;
-}> {
+export async function verifyBiometricOnDevice(): Promise<BiometricBindingMeta> {
   const stored = readStored();
   if (!stored) {
     throw new AppError({
@@ -214,10 +198,7 @@ export async function verifyBiometricOnDevice(): Promise<{
       });
     }
 
-    return {
-      credentialId: stored.credentialId,
-      refreshToken: stored.refreshToken,
-    };
+    return stored;
   } catch (err) {
     if (err instanceof AppError) throw err;
     const rawMsg = err instanceof Error ? err.message : String(err);
@@ -229,20 +210,6 @@ export async function verifyBiometricOnDevice(): Promise<{
       rawMessage: rawMsg,
     });
   }
-}
-
-export function syncBiometricRefreshToken(userId: string, refreshToken: string): void {
-  const stored = readStored();
-  if (!stored || stored.userId !== userId || !refreshToken) return;
-  if (stored.refreshToken === refreshToken) return;
-
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({
-      ...stored,
-      refreshToken,
-    })
-  );
 }
 
 export function isBiometricLocked(): boolean {
@@ -263,6 +230,7 @@ export function clearStoredBiometric(): string | null {
   const stored = readStored();
   if (typeof localStorage !== 'undefined') {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
     localStorage.removeItem(LOCK_KEY);
   }
   return stored?.credentialId ?? null;

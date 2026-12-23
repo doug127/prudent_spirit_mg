@@ -23,7 +23,6 @@ import {
   isBiometricLocked,
   isBiometricSupported,
   setBiometricLocked,
-  syncBiometricRefreshToken,
   verifyBiometricOnDevice,
   type BiometricBindingMeta,
 } from '../services/biometricService';
@@ -86,10 +85,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    if (activeSession.refresh_token) {
-      syncBiometricRefreshToken(activeSession.user.id, activeSession.refresh_token);
-    }
-
     try {
       const [loadedProfile, perms] = await Promise.all([
         userModel.getProfileWithRank(activeSession.user.id),
@@ -150,21 +145,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (identifier: string, password: string) => {
     setBiometricLocked(false);
     setBiometricLockedState(false);
-    await authModel.signInWithIdentifier(identifier, password);
+    const data = await authModel.signInWithIdentifier(identifier, password);
+    const stored = getStoredBiometricMeta();
+    if (stored && data.user && stored.userId !== data.user.id) {
+      clearStoredBiometric();
+      setBiometricMeta(null);
+    }
   }, []);
 
   const signInWithBiometric = useCallback(async () => {
-    const { credentialId, refreshToken } = await verifyBiometricOnDevice();
+    const verifiedMeta = await verifyBiometricOnDevice();
     try {
-      const { session: refreshed } = await authModel.signInWithRefreshToken(refreshToken);
-      if (refreshed?.user && refreshed.refresh_token) {
-        syncBiometricRefreshToken(refreshed.user.id, refreshed.refresh_token);
-      }
+      const verifiedSession = await authModel.verifyActiveBiometricSession(
+        verifiedMeta.userId
+      );
       setBiometricLocked(false);
       setBiometricLockedState(false);
-      setSession(refreshed);
-      await loadUserContext(refreshed);
-      await authModel.touchBiometricCredential(credentialId);
+      setSession(verifiedSession);
+      await loadUserContext(verifiedSession);
+      await authModel.touchBiometricCredential(verifiedMeta.credentialId);
     } catch (err) {
       clearStoredBiometric();
       setBiometricLockedState(false);
@@ -174,20 +173,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadUserContext]);
 
   const enableBiometric = useCallback(async () => {
-    if (!session?.user || !session.refresh_token) {
+    if (!session?.user) {
       throw new Error('Debes tener una sesión activa para activar biometría.');
     }
     const meta = await enrollBiometricOnDevice({
       userId: session.user.id,
       email: profile?.email || session.user.email || '',
       displayName: profile?.biker_nickname || profile?.full_name || 'Motociclista',
-      refreshToken: session.refresh_token,
     });
     await authModel.registerBiometricCredential({
       userId: session.user.id,
       credentialId: meta.credentialId,
       deviceLabel: meta.deviceLabel,
     });
+    setBiometricLocked(false);
+    setBiometricLockedState(false);
     setBiometricMeta(meta);
   }, [session, profile]);
 

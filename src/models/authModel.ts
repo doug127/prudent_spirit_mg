@@ -61,22 +61,34 @@ export const authModel = {
     return data;
   },
 
-  async signInWithRefreshToken(refreshToken: string) {
+  async verifyActiveBiometricSession(expectedUserId: string): Promise<Session> {
     const client = requireSupabase();
-    const { data, error } = await client.auth.refreshSession({
-      refresh_token: refreshToken,
-    });
-    if (error || !data.session) {
+    const { data: sessionData, error: sessionErr } = await client.auth.getSession();
+    if (sessionErr || !sessionData.session) {
       throw new AppError({
         code: 'BIOMETRIC_SESSION_EXPIRED',
-        message: 'La sesión biométrica expiró.',
-        hint: 'Inicia sesión una vez con tu correo o apodo y contraseña para reactivar la huella/Face ID.',
+        message: 'La sesión biométrica expiró en este navegador.',
+        hint: 'Inicia sesión una vez con tu correo o apodo y contraseña y vuelve a activar tu huella/Face ID en Perfil.',
         context: 'Auth.biometricLogin',
         status: 401,
-        rawMessage: error?.message || 'Refresh session failed',
+        rawMessage: sessionErr?.message || 'No active Supabase session in storage',
       });
     }
-    return data;
+
+    const { data: userData, error: userErr } = await client.auth.getUser();
+    if (userErr || !userData.user || userData.user.id !== expectedUserId) {
+      throw new AppError({
+        code: 'BIOMETRIC_SESSION_EXPIRED',
+        message: 'La sesión biométrica ya no es válida en el servidor.',
+        hint: 'Inicia sesión con tu correo o apodo y contraseña para renovarla.',
+        context: 'Auth.biometricLogin',
+        status: 401,
+        rawMessage: userErr?.message || 'Server user validation mismatch',
+      });
+    }
+
+    const { data: latestSession } = await client.auth.getSession();
+    return latestSession.session ?? sessionData.session;
   },
 
   async registerBiometricCredential(params: {
