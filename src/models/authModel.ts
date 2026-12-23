@@ -60,9 +60,17 @@ export const authModel = {
     const { error } = await client.auth.resetPasswordForEmail(
       email.trim().toLowerCase(),
       {
-        redirectTo: `${window.location.origin}/auth`,
+        redirectTo: `${window.location.origin}/reset-password`,
       }
     );
+    if (error) throw error;
+  },
+
+  async updatePassword(newPassword: string) {
+    const client = requireSupabase();
+    const { error } = await client.auth.updateUser({
+      password: newPassword,
+    });
     if (error) throw error;
   },
 

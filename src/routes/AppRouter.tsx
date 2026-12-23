@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { MobileShellLayout } from '../views/layouts/MobileShellLayout';
 import { AuthPage } from '../views/pages/AuthPage';
+import { ResetPasswordPage } from '../views/pages/ResetPasswordPage';
 import { HomePage } from '../views/pages/HomePage';
 import { RidesPage } from '../views/pages/RidesPage';
 import { MileagePage } from '../views/pages/MileagePage';
@@ -15,6 +16,7 @@ export function AppRouter() {
     <BrowserRouter>
       <Routes>
         <Route path="/auth" element={<AuthPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         <Route element={<RequireAuth />}>
           <Route element={<MobileShellLayout />}>

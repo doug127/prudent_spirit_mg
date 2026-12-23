@@ -24,6 +24,7 @@ interface AuthContextValue {
   grantedPermissions: PermissionCode[];
   loading: boolean;
   isAuthenticated: boolean;
+  isPasswordRecovery: boolean;
   isSuperAdmin: boolean;
   isPresident: boolean;
   hasPermission: (code: PermissionCode) => boolean;
@@ -36,6 +37,7 @@ interface AuthContextValue {
     bikerNickname?: string;
   }) => Promise<{ needsEmailConfirmation: boolean }>;
   resetPassword: (email: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -45,6 +47,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<ProfileWithRank | null>(null);
   const [grantedPermissions, setGrantedPermissions] = useState<PermissionCode[]>([]);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.location.pathname === '/reset-password' ||
+      window.location.hash.includes('type=recovery')
+    );
+  });
   const [loading, setLoading] = useState<boolean>(true);
 
   const loadUserContext = useCallback(async (activeSession: Session | null) => {
@@ -84,8 +93,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     bootstrap();
 
-    const subscription = authModel.onAuthStateChange((_event, nextSession) => {
+    const subscription = authModel.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      } else if (event === 'SIGNED_OUT') {
+        setIsPasswordRecovery(false);
+      }
       setSession(nextSession);
       void loadUserContext(nextSession).finally(() => {
         if (mounted) setLoading(false);
@@ -123,8 +137,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await authModel.resetPassword(email);
   }, []);
 
+  const updatePassword = useCallback(async (newPassword: string) => {
+    await authModel.updatePassword(newPassword);
+    setIsPasswordRecovery(false);
+  }, []);
+
   const signOut = useCallback(async () => {
     await authModel.signOut();
+    setIsPasswordRecovery(false);
     setProfile(null);
     setGrantedPermissions([]);
   }, []);
@@ -141,6 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       grantedPermissions,
       loading,
       isAuthenticated: Boolean(session?.user),
+      isPasswordRecovery,
       isSuperAdmin,
       isPresident,
       hasPermission: (code: PermissionCode) =>
@@ -149,6 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       signUp,
       resetPassword,
+      updatePassword,
       signOut,
     };
   }, [
@@ -156,10 +178,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     profile,
     grantedPermissions,
     loading,
+    isPasswordRecovery,
     refreshProfile,
     signIn,
     signUp,
     resetPassword,
+    updatePassword,
     signOut,
   ]);
 

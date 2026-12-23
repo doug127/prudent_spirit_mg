@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { Lock, Mail, User, ShieldCheck, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { useAuthController } from '../../controllers/AuthContext';
 import { normalizeError, type AppError } from '../../services/errorService';
@@ -13,7 +13,15 @@ import { ErrorBanner } from '../components/ErrorBanner';
 type AuthMode = 'login' | 'register' | 'reset';
 
 export function AuthPage() {
-  const { isAuthenticated, loading, signIn, signUp, resetPassword } = useAuthController();
+  const [searchParams] = useSearchParams();
+  const {
+    isAuthenticated,
+    isPasswordRecovery,
+    loading,
+    signIn,
+    signUp,
+    resetPassword,
+  } = useAuthController();
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,7 +30,15 @@ export function AuthPage() {
   const [bikerNickname, setBikerNickname] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(() =>
+    searchParams.get('reset') === 'success'
+      ? '¡Contraseña actualizada correctamente! Ahora inicia sesión con tu nueva clave.'
+      : null
+  );
+
+  if (!loading && isPasswordRecovery) {
+    return <Navigate to="/reset-password" replace />;
+  }
 
   if (!loading && isAuthenticated) {
     return <Navigate to="/" replace />;

@@ -4,8 +4,14 @@ import { useState } from 'react';
 import { useAuthController } from '../controllers/AuthContext';
 
 export function RequireAuth() {
-  const { isAuthenticated, loading, profile, refreshProfile, signOut } =
-    useAuthController();
+  const {
+    isAuthenticated,
+    isPasswordRecovery,
+    loading,
+    profile,
+    refreshProfile,
+    signOut,
+  } = useAuthController();
   const [checking, setChecking] = useState(false);
 
   if (loading) {
@@ -17,6 +23,10 @@ export function RequireAuth() {
         </div>
       </div>
     );
+  }
+
+  if (isPasswordRecovery) {
+    return <Navigate to="/reset-password" replace />;
   }
 
   if (!isAuthenticated) {
