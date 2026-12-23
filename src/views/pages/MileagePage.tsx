@@ -230,14 +230,21 @@ export function MileagePage() {
     return list;
   }, [origin, waypoints, destination]);
 
+  const effectiveTab: MileageTab =
+    activeTab === 'approvals' && !canApprove ? 'my' : activeTab;
+
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-1">
+      <div
+        className={`grid gap-1 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-1 ${
+          canApprove ? 'grid-cols-3' : 'grid-cols-2'
+        }`}
+      >
         <button
           type="button"
           onClick={() => setActiveTab('my')}
           className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold ${
-            activeTab === 'my'
+            effectiveTab === 'my'
               ? 'bg-amber-500 text-zinc-950'
               : 'text-zinc-400 active:text-zinc-100'
           }`}
@@ -249,7 +256,7 @@ export function MileagePage() {
           type="button"
           onClick={() => setActiveTab('ranking')}
           className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold ${
-            activeTab === 'ranking'
+            effectiveTab === 'ranking'
               ? 'bg-amber-500 text-zinc-950'
               : 'text-zinc-400 active:text-zinc-100'
           }`}
@@ -257,24 +264,25 @@ export function MileagePage() {
           <Trophy className="h-3.5 w-3.5" /> Ranking
         </button>
 
-        <button
-          type="button"
-          disabled={!canApprove}
-          onClick={() => setActiveTab('approvals')}
-          className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold disabled:opacity-40 ${
-            activeTab === 'approvals'
-              ? 'bg-amber-500 text-zinc-950'
-              : 'text-zinc-400 active:text-zinc-100'
-          }`}
-        >
-          <CheckCircle2 className="h-3.5 w-3.5" />
-          <span>Autorizar</span>
-          {canApprove && pendingApprovals.length > 0 && (
-            <span className="rounded-full bg-rose-500 px-1.5 py-0.2 text-[10px] font-black text-white">
-              {pendingApprovals.length}
-            </span>
-          )}
-        </button>
+        {canApprove && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('approvals')}
+            className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold ${
+              effectiveTab === 'approvals'
+                ? 'bg-amber-500 text-zinc-950'
+                : 'text-zinc-400 active:text-zinc-100'
+            }`}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            <span>Autorizar</span>
+            {pendingApprovals.length > 0 && (
+              <span className="rounded-full bg-rose-500 px-1.5 py-0.2 text-[10px] font-black text-white">
+                {pendingApprovals.length}
+              </span>
+            )}
+          </button>
+        )}
       </div>
 
       <ErrorBanner error={error} />
@@ -285,7 +293,7 @@ export function MileagePage() {
         </div>
       )}
 
-      {activeTab === 'my' && (
+      {effectiveTab === 'my' && (
         <div className="space-y-4">
           {/* Odómetro Oficial del Motociclista */}
           <section className="rounded-2xl border border-amber-500/35 bg-gradient-to-br from-amber-500/15 via-zinc-900 to-zinc-950 p-4">
@@ -622,7 +630,7 @@ export function MileagePage() {
         </div>
       )}
 
-      {activeTab === 'ranking' && (
+      {effectiveTab === 'ranking' && (
         <MileageRankingList
           rows={ranking}
           period={rankingPeriod}
@@ -633,7 +641,7 @@ export function MileagePage() {
         />
       )}
 
-      {activeTab === 'approvals' && canApprove && (
+      {effectiveTab === 'approvals' && canApprove && (
         <div className="space-y-3">
           <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">
             Revisa el mapa <strong>Partida → Llegada</strong> de cada solicitud. Al pulsar{' '}

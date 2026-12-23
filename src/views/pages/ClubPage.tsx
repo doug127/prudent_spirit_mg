@@ -62,14 +62,21 @@ export function ClubPage() {
     }
   }
 
+  const effectiveTab: ClubTab =
+    activeTab === 'permissions' && !canManagePermissions ? 'members' : activeTab;
+
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-1">
+      <div
+        className={`grid gap-1 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-1 ${
+          canManagePermissions ? 'grid-cols-3' : 'grid-cols-2'
+        }`}
+      >
         <button
           type="button"
           onClick={() => setActiveTab('members')}
           className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold ${
-            activeTab === 'members'
+            effectiveTab === 'members'
               ? 'bg-amber-500 text-zinc-950'
               : 'text-zinc-400 active:text-zinc-100'
           }`}
@@ -87,7 +94,7 @@ export function ClubPage() {
           type="button"
           onClick={() => setActiveTab('ranks')}
           className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold ${
-            activeTab === 'ranks'
+            effectiveTab === 'ranks'
               ? 'bg-amber-500 text-zinc-950'
               : 'text-zinc-400 active:text-zinc-100'
           }`}
@@ -96,24 +103,25 @@ export function ClubPage() {
           Rangos
         </button>
 
-        <button
-          type="button"
-          disabled={!canManagePermissions}
-          onClick={() => setActiveTab('permissions')}
-          className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold disabled:opacity-40 ${
-            activeTab === 'permissions'
-              ? 'bg-amber-500 text-zinc-950'
-              : 'text-zinc-400 active:text-zinc-100'
-          }`}
-        >
-          <KeyRound className="h-3.5 w-3.5" />
-          Permisos
-        </button>
+        {canManagePermissions && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('permissions')}
+            className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold ${
+              effectiveTab === 'permissions'
+                ? 'bg-amber-500 text-zinc-950'
+                : 'text-zinc-400 active:text-zinc-100'
+            }`}
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            Permisos
+          </button>
+        )}
       </div>
 
       <ErrorBanner error={error} />
 
-      {activeTab === 'members' && (
+      {effectiveTab === 'members' && (
         <div className="space-y-3">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -268,7 +276,7 @@ export function ClubPage() {
         </div>
       )}
 
-      {activeTab === 'ranks' && (
+      {effectiveTab === 'ranks' && (
         <div className="space-y-3">
           {canManageMembers && (
             <form
@@ -332,7 +340,7 @@ export function ClubPage() {
         </div>
       )}
 
-      {activeTab === 'permissions' && canManagePermissions && <PermissionsPanel />}
+      {effectiveTab === 'permissions' && canManagePermissions && <PermissionsPanel />}
 
       <MemberProfileSummaryModal
         member={selectedMember}

@@ -34,7 +34,7 @@ export function PermissionsPanel() {
       <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
         <div className="flex items-center gap-2 text-amber-400">
           <KeyRound className="h-4 w-4" />
-          <h3 className="text-sm font-extrabold text-zinc-100">Panel de Permisos (RBAC)</h3>
+          <h3 className="text-sm font-extrabold text-zinc-100">Panel de Permisos</h3>
         </div>
         <p className="mt-1 text-xs text-zinc-400">
           Selecciona un integrante para habilitar o revocar permisos operativos dentro de la app.
